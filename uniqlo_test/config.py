@@ -33,6 +33,9 @@ DEFAULT_LABELS = {
     "SEARCH_BUTTON": "NavigationHeaderOption-Search",
     # The home tab shows a search bar instead of the magnifier icon.
     "SEARCH_BAR": "Mở ô tìm kiếm sản phẩm",
+    "SEARCH_EMPTY": "Không có kết quả nào chứa cụm từ tìm kiếm của bạn.",
+    "SEARCH_HISTORY": "Lịch sử tìm kiếm",
+    "SEARCH_TRENDING": "Tìm kiếm phổ biến",
     "CART_BUTTON": "NavigationHeaderOption-cart",
     "ADD_TO_CART": "add_to_cart_button",
     "ADDED_TO_CART": "Sản phẩm đã được thêm vào giỏ hàng của bạn",

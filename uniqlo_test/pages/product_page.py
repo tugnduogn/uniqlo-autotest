@@ -2,6 +2,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from appium.webdriver.common.appiumby import AppiumBy
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -30,19 +31,77 @@ class ProductPage(BasePage):
         else:
             self.click_text(self.settings.label("SEARCH_BAR"))
 
-    def search(self, keyword):
+    def submit_search(self, keyword):
+        """Open the search box, type `keyword` (may be empty) and press Enter."""
         self.open_search()
-        box = self.wait.until(
-            EC.visibility_of_element_located(
-                (AppiumBy.XPATH, "//android.widget.EditText")
-            )
-        )
-        box.click()
-        self.driver.execute_script("mobile: type", {"text": keyword})
+        # The box is redrawn right after the screen opens; look it up again if it went stale.
+        for attempt in range(3):
+            try:
+                box = self.wait.until(
+                    EC.visibility_of_element_located(
+                        (AppiumBy.XPATH, "//android.widget.EditText")
+                    )
+                )
+                box.click()
+                break
+            except StaleElementReferenceException:
+                if attempt == 2:
+                    raise
+        if keyword:
+            self.driver.execute_script("mobile: type", {"text": keyword})
         self.driver.press_keycode(66)  # KEYCODE_ENTER
+
+    def search(self, keyword):
+        self.submit_search(keyword)
         self.wait.until(
             EC.visibility_of_element_located((AppiumBy.XPATH, TILE_XPATH))
         )
+
+    def wait_results_or_empty(self):
+        """Wait for either product tiles or the 'no results' message; return which."""
+        empty = self.settings.label("SEARCH_EMPTY")
+
+        def settled(_):
+            if self.driver.find_elements(AppiumBy.XPATH, TILE_XPATH):
+                return "results"
+            if self.visible(empty, 1):
+                return "empty"
+            return False
+
+        return self.wait.until(settled)
+
+    def result_total(self):
+        """N from the '97 (các) sản phẩm' label above the list, or None."""
+        for node in self._screen_nodes():
+            text = (node.get("text") or node.get("content-desc") or "").strip()
+            match = re.match(r"^(\d+) \(các\) sản phẩm$", text)
+            if match:
+                return int(match.group(1))
+        return None
+
+    def tile_descriptions(self):
+        """content-desc (name + price ...) of the product tiles on screen."""
+        return [
+            e.get_attribute("content-desc") or ""
+            for e in self.driver.find_elements(AppiumBy.XPATH, TILE_XPATH)
+        ]
+
+    def on_search_page(self):
+        """True on the search start page (trending words and history)."""
+        return self.visible(self.settings.label("SEARCH_TRENDING"), 2)
+
+    def history_keywords(self):
+        keywords = []
+        for node in self._screen_nodes():
+            desc = node.get("content-desc") or ""
+            if desc.startswith("ECTypeaheadProps-") and not desc.startswith(
+                ("ECTypeaheadProps-Title-", "ECTypeaheadProps-Icon-")
+            ):
+                keywords.append(desc.removeprefix("ECTypeaheadProps-"))
+        return keywords
+
+    def open_history_item(self, keyword):
+        self.click_text(f"ECTypeaheadProps-{keyword}")
 
     def result_count(self):
         return len(self.driver.find_elements(AppiumBy.XPATH, TILE_XPATH))
@@ -174,19 +233,41 @@ class ProductPage(BasePage):
             if (node.get("content-desc") or "").startswith((prefix_chosen, prefix_other))
         ]
 
+    def _choose(self, prefix):
+        # Picking an option redraws the page, so a found chip can go stale; look it up again.
+        for attempt in range(3):
+            try:
+                self._scroll_to(prefix, prefix=True)
+                self._click_first_chip(prefix)
+                return
+            except StaleElementReferenceException:
+                if attempt == 2:
+                    raise
+
     def choose_color(self, color):
-        self._scroll_to(f"Chọn màu {color}", prefix=True)
-        self._click_first_chip(f"Chọn màu {color}")
+        self._choose(f"Chọn màu {color}")
 
     def choose_size(self, size):
-        self._scroll_to(f"Chọn kích cỡ {size}", prefix=True)
-        self._click_first_chip(f"Chọn kích cỡ {size}")
+        self._choose(f"Chọn kích cỡ {size}")
 
     def selected_color(self):
         return self._selected(SELECTED_COLOR_PREFIX)
 
     def selected_size(self):
         return self._selected(SELECTED_SIZE_PREFIX)
+
+    def wait_for(self, condition, what, seconds=15):
+        """Poll until `condition()` is true, ignoring errors raised while the page redraws."""
+        def check(_):
+            try:
+                return condition()
+            except Exception:
+                return False
+
+        try:
+            WebDriverWait(self.driver, seconds).until(check)
+        except Exception:
+            raise AssertionError(f"Timed out waiting for {what}.") from None
 
     def on_product_page(self):
         """True while the product title (found by resource-id) is on screen."""

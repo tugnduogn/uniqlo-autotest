@@ -82,7 +82,10 @@ def test_DETAIL_04_gallery_zoom_and_swipe(product):
 
     product.open_gallery_viewer()
     product.wait.until(lambda _: not product.on_product_page())
-    assert product.gallery_position() is not None, "The full-screen viewer shows no photo counter."
+    # The viewer first shows "Loading"; its counter appears a moment later.
+    product.wait_for(
+        lambda: product.gallery_position() is not None, "the full-screen viewer's photo counter"
+    )
 
     product.driver.back()
     product.wait.until(lambda _: product.on_product_page())
