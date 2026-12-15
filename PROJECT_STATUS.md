@@ -1,49 +1,54 @@
 # Tình trạng dự án kiểm thử tự động UNIQLO Việt Nam
 
+Cập nhật lần cuối: 15/12/2026.
+
 ## 1. Mô tả bài toán
 
 Xây dựng dự án tự động kiểm thử ứng dụng UNIQLO Việt Nam trên Android Emulator bằng Python, Appium và UiAutomator2.
 
-Bài tập được chia theo từng chức năng. Phạm vi đang thực hiện là **Đăng nhập**, theo các test case `LOGIN_01` đến `LOGIN_19` trong file `UNIQLO_Test case.csv`. Chưa triển khai các chức năng Đăng ký, Quên mật khẩu hoặc mua hàng.
+Phạm vi hiện tại gồm hai phần:
+
+- **Đăng nhập**: các test case `LOGIN_01` đến `LOGIN_19` trong file `UNIQLO_Test case.csv`.
+- **Luồng E2E đăng nhập + giỏ hàng**: đăng nhập → tìm sản phẩm → thêm vào giỏ → xóa khỏi giỏ → đăng xuất. Luồng **không bấm thanh toán** và không tạo đơn hàng.
+
+Chưa triển khai Đăng ký, Quên mật khẩu hoặc mua hàng.
 
 ## 2. Đã làm được
 
-- Đã xác định package ứng dụng Android: `com.uniqlo.vn.catalogue`.
-- Đã tạo khung dự án Python/Appium, cấu hình pytest và Page Object cho đăng nhập.
-- Đã viết test cho 19 test case đăng nhập trong CSV. `LOGIN_07` có 3 dữ liệu email sai định dạng, nên pytest thu thập tổng cộng **21 lượt chạy**.
-- Đã cấu hình lưu screenshot và UI XML khi test thất bại.
-- Đã sửa `pytest.ini` để pytest import được package `uniqlo_test`.
-- Đã xác nhận pytest thu thập được các test mà không gặp lỗi import.
+- Khung dự án Python/Appium, cấu hình pytest, Page Object cho đăng nhập, sản phẩm và giỏ hàng.
+- 19 test case đăng nhập trong CSV. `LOGIN_07` có 3 dữ liệu email sai định dạng, nên có 21 lượt chạy. Thêm 1 test E2E, tổng cộng **22 lượt chạy**.
+- Marker `demo` (đăng ký trong `pytest.ini`) chọn bộ test ngắn cho buổi demo: `LOGIN_01`, `02`, `04`, `07` (3 biến thể), `11`, `14` và `E2E_01`, tổng 9 lượt chạy. Chạy bằng `pytest -v -m demo`.
+- Đã chạy thật trên emulator (`emulator-5554`, app UNIQLO 26.10.1) và khảo sát giao diện. Locator và nhãn lấy từ app thật được ghi tại `artifacts\survey\NOTES.md`.
+- Lưu screenshot và UI XML khi test thất bại, chụp ngay lúc lỗi (trước khi fixture dọn giỏ chạy).
 
-## 3. Chưa làm được
+## 3. Kết quả chạy thực tế (15/12/2026)
 
-- Chưa chạy thành công suite trên emulator.
-- Chưa xác nhận các locator và nhãn UI trong test khớp với phiên bản ứng dụng đang cài.
-- Chưa kiểm chứng thực tế các trường hợp đăng nhập thành công/thất bại, dữ liệu rỗng, sai định dạng, hiện/ẩn mật khẩu, mất mạng, giữ phiên, đăng xuất, điều hướng và phím Return.
+| Test | Kết quả |
+|---|---|
+| `E2E_01_login_cart_logout` | Đạt 3 lần liên tiếp (78–98 giây mỗi lần); giỏ hàng trống sau khi chạy |
+| `LOGIN_01`, `LOGIN_14` | Đạt khi chạy riêng. Trong một lần chạy bộ demo, cả hai fail vì app báo "Đã xảy ra lỗi hệ thống" lúc đăng nhập |
+| `LOGIN_02`, `04`, `07` (a/b/c), `11` | Đạt trong lần chạy bộ demo |
+| `LOGIN_03`, `05`, `06`, `08`, `09`, `10`, `12`, `13`, `16`, `17`, `18`, `19` | **Chưa chạy** |
+| `LOGIN_15` | Tắt mặc định, chưa chạy |
 
-## 4. Vấn đề hiện tại
+## 4. Vấn đề còn lại
 
-Các test cần cấu hình trong file `.env`, nhưng hiện thiếu mật khẩu sai, tên tài khoản hiển thị và nhiều nhãn UI. Các nhãn phải khớp với chữ hiển thị thực tế của ứng dụng, ví dụ nút Đăng nhập, ô email/mật khẩu, thông báo lỗi, Đăng xuất, Quên mật khẩu và Đăng ký.
-
-File `config.py` đã được cập nhật để báo danh sách cấu hình còn thiếu cùng lúc. Danh sách biến mẫu nằm trong `.env.example`. Không đưa tài khoản hoặc mật khẩu thật vào tài liệu hay mã nguồn.
-
-Từ phiên làm việc này, ADB không kết nối được với emulator, nên chưa thể chạy và xác nhận toàn bộ luồng trên thiết bị.
+- Lỗi hệ thống khi đăng nhập: sau khoảng 15 lần đăng nhập trong vài phút, app trả về "Đã xảy ra lỗi hệ thống. Vui lòng thử lại hoặc quay lại sau." Chưa rõ nguyên nhân (có thể giới hạn tạm thời phía server). Nên đợi vài phút rồi chạy lại `LOGIN_01` riêng, và không chạy bộ test nhiều lần liên tiếp.
+- Các case sai (`LOGIN_02`, `04`, `07`) chỉ kiểm tra app vẫn ở form đăng nhập vì các nhãn thông báo lỗi (`UNIQLO_LOGIN_ERROR_TEXT`, `UNIQLO_EMAIL_FORMAT_ERROR_TEXT`...) chưa được điền. Đạt chưa chứng minh app hiển thị đúng thông báo.
+- `.env.example` có dòng `UNIQLO_WRONG_PASSWORD=` trống, sẽ làm `LOGIN_02` gửi mật khẩu rỗng. Cần điền giá trị hoặc xóa dòng này.
+- Chưa kiểm chứng các case còn lại ở bảng trên (mất mạng, giữ phiên, điều hướng, phím Return...).
 
 ## 5. Việc cần làm tiếp theo
 
-1. Mở `.env.example` và bổ sung các giá trị cần thiết vào `.env` hiện có. Không ghi đè `.env` nếu trong đó đã có tài khoản/mật khẩu.
-2. Dùng page source từ `python smoke_test.py` hoặc Appium Inspector để lấy chính xác nhãn UI.
-3. Mở emulator, bảo đảm `adb devices` hiển thị thiết bị ở trạng thái `device`, rồi khởi động Appium.
-4. Chạy suite đăng nhập:
-
-   ```powershell
-   pytest -v tests/test_login.py
-   ```
-
-5. Xem screenshot và UI XML trong thư mục `artifacts\` nếu test thất bại, rồi điều chỉnh locator hoặc nhãn tương ứng.
+1. Đợi, rồi chạy lại `pytest -v -k LOGIN_01` để xác nhận lỗi hệ thống đã hết.
+2. Chạy từng nhóm các case chưa chạy, xem `artifacts\` nếu fail rồi sửa locator hoặc nhãn.
+3. Lấy thông báo lỗi thật của app và điền vào `.env` để các case sai kiểm tra đúng nội dung.
+4. Chạy thử bộ demo trọn vẹn: `pytest -v -m demo`.
 
 ## 6. Lưu ý khi chạy
 
 - Dùng tài khoản test riêng. `LOGIN_15` thử sai mật khẩu 5 lần và có thể kích hoạt khóa tạm thời.
-- Case mất mạng sẽ thay đổi trạng thái kết nối của emulator trong lúc test và khôi phục lại sau đó.
-- Suite hiện tại chỉ kiểm thử chức năng Đăng nhập; chưa tự động đặt hàng hay tạo đơn mua hàng.
+- Case mất mạng thay đổi kết nối của emulator trong lúc test và khôi phục lại sau đó.
+- Test E2E yêu cầu giỏ hàng trống từ đầu. Nếu giỏ đã có sản phẩm, test dừng và báo lỗi, không tự xóa. Test chỉ xóa sản phẩm do chính nó thêm.
+- Test E2E thêm 1 sản phẩm vào giỏ rồi xóa. Không bấm THANH TOÁN, không tạo đơn hàng.
+- Giỏ hàng là WebView nên nội dung có thể mất khoảng 10 giây mới hiện.

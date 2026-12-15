@@ -1,5 +1,4 @@
 from appium.webdriver.common.appiumby import AppiumBy
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -21,12 +20,16 @@ class LoginPage(BasePage):
     def field(self, hint):
         return self.driver.find_element(*self.field_locator(hint))
 
-    @staticmethod
-    def replace_field_value(field, value):
+    def replace_field_value(self, field, value):
+        field.click()
+        # Typing before the field has focus loses the text.
+        self.wait.until(lambda _: field.get_attribute("focused") == "true")
         field.clear()
-        field.send_keys(Keys.BACKSPACE * 256)
-        if value:
-            field.send_keys(value)
+        # The WebView ignores text set through accessibility, so type real keys.
+        # For an empty value, type and delete one character so the app sees a change.
+        self.driver.execute_script("mobile: type", {"text": value or "x"})
+        if not value:
+            self.driver.press_keycode(67)  # KEYCODE_DEL
 
     def wait_field(self, hint):
         return self.wait.until(
@@ -82,6 +85,22 @@ class LoginPage(BasePage):
             return False
 
     def fill_credentials(self, email, password):
+        # The form can re-render (e.g. just after logout) and drop typed text.
+        for _ in range(3):
+            self._type_credentials(email, password)
+            if self._field_holds("USERNAME_FIELD", email) and self._field_holds(
+                "PASSWORD_FIELD", password
+            ):
+                return
+        raise AssertionError("The login form did not keep the typed values.")
+
+    def _field_holds(self, key, value):
+        if not value:
+            return True
+        fields = self.driver.find_elements(*self.field_locator(self.settings.label(key)))
+        return not fields or fields[0].get_attribute("text") == value
+
+    def _type_credentials(self, email, password):
         email_field = self.wait_field(self.settings.label("USERNAME_FIELD"))
         self.replace_field_value(email_field, email)
         password_fields = self.driver.find_elements(
@@ -90,10 +109,6 @@ class LoginPage(BasePage):
         if password_fields:
             password_field = password_fields[0]
             self.replace_field_value(password_field, password)
-        try:
-            self.driver.hide_keyboard()
-        except Exception:
-            pass
 
     def toggle_password_visibility(self):
         labels = {
@@ -127,9 +142,15 @@ class LoginPage(BasePage):
         self.submit()
 
     def signed_in(self, seconds=2):
-        marker = self.settings.optional_label("SIGNED_IN_MARKER")
-        if marker:
-            return self.visible(marker, seconds)
+        markers = [
+            self.settings.optional_label("SIGNED_IN_MARKER"),
+            self.settings.optional_label("SIGNED_IN_MEMBER_MARKER"),
+        ]
+        markers = [marker for marker in markers if marker]
+        if markers:
+            # "Đăng xuất" is only on the profile screen; the member tab shows the
+            # profile entry instead. Either one means signed in.
+            return any(self.visible(marker, seconds) for marker in markers)
         try:
             WebDriverWait(self.driver, seconds).until_not(
                 EC.visibility_of_element_located(

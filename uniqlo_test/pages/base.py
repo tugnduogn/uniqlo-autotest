@@ -73,3 +73,11 @@ class BasePage:
             return True
         except Exception:
             return False
+
+    def go_back_until(self, text, tries=5):
+        """Press Back until `text` is visible; return whether it became visible."""
+        for _ in range(tries):
+            if self.visible(text):
+                return True
+            self.driver.back()
+        return self.visible(text)

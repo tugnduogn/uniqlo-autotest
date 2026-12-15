@@ -30,6 +30,7 @@ def invalid_login(login_page, email, password, error_key="LOGIN_ERROR"):
     login_page.assert_error(error_key)
 
 
+@pytest.mark.demo
 def test_LOGIN_01_valid_credentials(driver, settings):
     """CSV LOGIN_01: valid email/password signs in and shows the correct account."""
     login = page(driver, settings)
@@ -38,6 +39,7 @@ def test_LOGIN_01_valid_credentials(driver, settings):
     assert_expected_account(login, settings)
 
 
+@pytest.mark.demo
 def test_LOGIN_02_wrong_password(driver, settings):
     """CSV LOGIN_02: registered email with incorrect password."""
     invalid_login(page(driver, settings), settings.email, settings.wrong_password)
@@ -48,6 +50,7 @@ def test_LOGIN_03_unknown_email(driver, settings):
     invalid_login(page(driver, settings), settings.unknown_email, settings.password)
 
 
+@pytest.mark.demo
 def test_LOGIN_04_empty_email(driver, settings):
     """CSV LOGIN_04: email is empty."""
     login = page(driver, settings)
@@ -79,6 +82,7 @@ def test_LOGIN_06_both_fields_empty(driver, settings):
         login.assert_still_on_login()
 
 
+@pytest.mark.demo
 @pytest.mark.parametrize(
     ("case_id", "email"),
     [
@@ -119,6 +123,7 @@ def test_LOGIN_10_password_is_case_sensitive(driver, settings):
     )
 
 
+@pytest.mark.demo
 def test_LOGIN_11_toggle_password_visibility(driver, settings):
     """CSV LOGIN_11: eye control reveals then masks an unchanged sample value."""
     login = page(driver, settings)
@@ -177,6 +182,7 @@ def test_LOGIN_13_session_survives_app_restart(driver, settings):
     assert_expected_account(login, settings)
 
 
+@pytest.mark.demo
 def test_LOGIN_14_logout_and_sign_in_again(driver, settings):
     """CSV LOGIN_14: logout clears the account view and valid sign-in works again."""
     login = page(driver, settings)

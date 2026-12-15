@@ -1,6 +1,6 @@
 # UNIQLO Android login autotests
 
-This project automates the 19 login cases in the supplied CSV (LOGIN_01–LOGIN_19). It tests login validation, successful login, session persistence, logout, navigation, network failure, password visibility, repeated taps, and keyboard Return behavior. Registration and forgot-password test suites are outside this first login feature.
+This project automates the 19 login cases in the supplied CSV (LOGIN_01–LOGIN_19) and one end-to-end flow: log in, add a product to the cart, remove it, log out. It tests login validation, successful login, session persistence, logout, navigation, network failure, password visibility, repeated taps, and keyboard Return behavior. Registration and forgot-password test suites are outside this first login feature.
 
 ## Setup
 
@@ -32,10 +32,16 @@ Fill `.env` with a dedicated registered test account. Only `UNIQLO_USERNAME` and
 
 Do not share or commit `.env`. The offline test restores the original network setting in a `finally` block.
 
-## Run login cases
+## Run tests
 
 ```powershell
-pytest -v tests/test_login.py
+pytest -v tests/test_login.py       # login cases
+pytest -v tests/test_e2e_cart.py    # end-to-end login + cart flow
+pytest -v -m demo                   # short subset for a demo (9 items)
 ```
 
-Each test name includes its CSV ID. Failed tests save a screenshot and UI XML under `artifacts\`. The test suite does not create a purchase order.
+Each login test name includes its CSV ID. Failed tests save a screenshot and UI XML under `artifacts\`. The suite never presses checkout and does not create a purchase order.
+
+`UNIQLO_SEARCH_KEYWORD` (default `Heattech`) sets the search term for the end-to-end test. That test needs an empty cart: it stops if the cart already has items, and it removes only the product it added.
+
+The app can answer with a system error if you log in many times in a few minutes, so avoid running the whole suite repeatedly back to back. See `PROJECT_STATUS.md` for which cases have been run.

@@ -13,6 +13,8 @@ DEFAULT_LABELS = {
     "PASSWORD_FIELD": "password-input",
     "LOGIN_SUBMIT": "ĐĂNG NHẬP",
     "SIGNED_IN_MARKER": "Đăng xuất",
+    # The member tab has no "Đăng xuất"; it shows this entry once signed in.
+    "SIGNED_IN_MEMBER_MARKER": "MembershipIconListView-Hồ sơ",
     "LOGOUT": "Đăng xuất",
     "LOGOUT_CONFIRM": "ĐĂNG XUẤT",
     "LOGIN_ERROR": "",
@@ -27,6 +29,16 @@ DEFAULT_LABELS = {
     "FORGOT_PASSWORD_SCREEN": "",
     "REGISTER": "TẠO TÀI KHOẢN",
     "REGISTER_SCREEN": "",
+    # Cart flow labels, taken from the installed app (see artifacts/survey/NOTES.md).
+    "SEARCH_BUTTON": "NavigationHeaderOption-Search",
+    "CART_BUTTON": "NavigationHeaderOption-cart",
+    "ADD_TO_CART": "add_to_cart_button",
+    "ADDED_TO_CART": "Sản phẩm đã được thêm vào giỏ hàng của bạn",
+    "VIEW_CART": "XEM GIỎ HÀNG",
+    "CART_EMPTY": "Không có sản phẩm nào trong giỏ hàng của bạn.",
+    "CART_REMOVE": "Xóa",
+    "CART_REMOVE_CONFIRM": "XÓA",
+    "IN_STOCK": "Còn hàng",
 }
 
 
@@ -66,6 +78,7 @@ class Settings:
     case_changed_password: str = field(repr=False)
     expected_account_name: str
     unknown_email: str = field(repr=False)
+    search_keyword: str = "Heattech"
 
     @classmethod
     def from_env(cls):
@@ -97,6 +110,8 @@ class Settings:
             unknown_email=os.getenv(
                 "UNIQLO_UNKNOWN_EMAIL", "notexist_123@mail.com"
             ).strip(),
+            search_keyword=os.getenv("UNIQLO_SEARCH_KEYWORD", "Heattech").strip()
+            or "Heattech",
         )
 
     def label(self, key):

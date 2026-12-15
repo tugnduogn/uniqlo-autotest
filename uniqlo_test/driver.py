@@ -11,5 +11,7 @@ def create_driver(settings):
         "appium:appWaitActivity": "*",
         "appium:appWaitDuration": 30000,
         "appium:noReset": True,
+        # The on-screen keyboard covers the form buttons; Appium restores it afterwards.
+        "appium:hideKeyboard": True,
     })
     return webdriver.Remote(settings.appium_url, options=options)
