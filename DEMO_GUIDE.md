@@ -137,14 +137,15 @@ Mỗi mục có: mục đích, test làm gì, kiểm tra gì, nên nói gì, và
 
 ## 4. Kết quả chạy thử ngày 16/12/2026 (trung thực)
 
-Tôi chạy cả bộ demo 4 lần để chuẩn bị. **Chưa có lần nào cả 12 test đạt cùng lúc.**
+Cả bộ demo được chạy thử 5 lần để chuẩn bị. **Lần 5 đạt đủ 12/12** (xác nhận qua kết quả `12 passed` ở terminal); 4 lần đầu chưa đủ.
 
 | Lần | Kết quả | Nguyên nhân các test không đạt |
 |---|---|---|
 | 1 | 8 đạt, 4 lỗi | LOGIN_01 (đăng xuất chưa kịp), DETAIL_04 (trình xem ảnh chậm), 2 test giỏ hàng (giỏ cần đăng nhập, app đang đăng xuất) |
 | 2 | 10 đạt, 2 lỗi | 2 test giỏ hàng: bản kiểm tra đăng nhập cũ nhận nhầm khách là đã đăng nhập |
 | 3 | 11 đạt, 1 lỗi | FILTER_01 lỗi ở bước tìm kiếm chuẩn bị (thỉnh thoảng danh sách không hiện) |
-| 4 (cuối) | 11 đạt, 1 lỗi | E2E_01: app báo "Đã xảy ra lỗi hệ thống" lúc đăng nhập |
+| 4 | 11 đạt, 1 lỗi | E2E_01: app báo "Đã xảy ra lỗi hệ thống" lúc đăng nhập |
+| 5 (cuối) | **12 đạt** | Không có. Chạy sau khoảng nghỉ hơn một giờ so với lần 4 |
 
 Sau mỗi lần tôi đã sửa nguyên nhân gốc. Cụ thể:
 - Đợi trang Thành viên vẽ xong trước khi đăng xuất.
@@ -152,17 +153,17 @@ Sau mỗi lần tôi đã sửa nguyên nhân gốc. Cụ thể:
 - Kiểm tra đăng nhập đáng tin hơn (vào Hồ sơ và tìm nút "Đăng xuất").
 - Tự thử lại một lần khi tìm kiếm không ra danh sách.
 
-**Mỗi test trong bộ demo đã đạt ít nhất một lần sau khi sửa.** Lần cuối (lần 4) E2E_01 lỗi do giới hạn của app khi đăng nhập quá nhiều, không phải do test; E2E_01 đã đạt trong lần 1, 2 và 3.
+**Cả 12 test đã đạt cùng lúc ở lần 5.** Lần 4, E2E_01 lỗi vì app báo lỗi hệ thống lúc đăng nhập (không phải do code test); E2E_01 đã đạt ở lần 1, 2, 3 và 5. Một lần đạt đủ chưa chứng minh là bộ test luôn ổn định, nên đừng nói quá khi được hỏi.
 
 ### Hai điều nên biết
-1. **Giới hạn đăng nhập của app:** sau nhiều lần đăng nhập trong thời gian ngắn, app trả "Đã xảy ra lỗi hệ thống. Vui lòng thử lại hoặc quay lại sau." Hôm nay tôi đã đăng nhập rất nhiều lần nên rất có thể bị giới hạn lúc này. Dựa theo ghi nhận trước, thường cần chờ **15–30 phút** mới hết.
+1. **Lỗi hệ thống khi đăng nhập:** sau nhiều lần đăng nhập trong thời gian ngắn, app từng trả "Đã xảy ra lỗi hệ thống. Vui lòng thử lại hoặc quay lại sau." (gặp ở lần 4). Nguyên nhân chưa được xác nhận: chỉ biết là nó xuất hiện sau nhiều lần đăng nhập và hết sau một khoảng nghỉ (lần 5 đạt đủ). Dựa theo ghi nhận trước, thường cần chờ **15–30 phút**.
 2. **Dấu hiệu "đã đăng nhập" ở tab Thành viên không đáng tin:** tab này hiện bố cục như đã đăng nhập (mã vạch, Hồ sơ, Mã giảm giá) **ngay cả khi chưa đăng nhập**. Cách kiểm tra đáng tin là vào Hồ sơ và thấy nút "Đăng xuất".
 
 ---
 
 ## 5. Khuyến nghị cho ngày demo
 
-1. **Sáng mai, chờ ít nhất 30 phút sau lần chạy cuối cùng, rồi chạy thử MỘT lần** để chắc app không còn bị giới hạn. Đừng chạy thử nhiều lần liên tiếp.
+1. **Đã có một lần 12/12 (lần 5).** Nếu muốn chắc thêm, sáng mai chờ ít nhất 30 phút sau lần chạy cuối cùng rồi chạy lại **MỘT** lần, không bắt buộc. Đừng chạy thử nhiều lần liên tiếp.
 2. Trước khi chạy: giỏ hàng và danh sách yêu thích phải trống; emulator và Appium đang chạy.
 3. Nếu muốn giảm số lần đăng nhập, có thể chạy theo thứ tự này (LOGIN_02 để gần cuối vì nó làm app đăng xuất, các test giỏ hàng và yêu thích cần đăng nhập). Thứ tự này **chưa được chạy thử**:
 

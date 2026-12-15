@@ -95,7 +95,7 @@ Các test yêu cầu danh sách yêu thích của tài khoản trống từ đ�
 
 ### Chạy thử bộ demo (16/12/2026)
 
-Chạy cả bộ 12 test 4 lần: 8/12, 10/12, 11/12, 11/12 đạt. **Chưa có lần nào đạt cả 12 cùng lúc.** Các lỗi đã tìm ra nguyên nhân và sửa (đợi trang Thành viên vẽ xong trước khi đăng xuất, kéo dài thời gian chờ trình xem ảnh, thử lại tìm kiếm một lần, kiểm tra đăng nhập đáng tin hơn). Lần cuối, E2E_01 lỗi vì app báo "Đã xảy ra lỗi hệ thống" lúc đăng nhập (giới hạn phía app sau nhiều lần đăng nhập trong ngày). Tổng thời gian khoảng 9–10 phút. Chi tiết ở `DEMO_GUIDE.md`.
+Chạy cả bộ 12 test 5 lần: 8, 10, 11, 11 và **12/12** đạt. Lần 5 đạt đủ 12 test (xác nhận qua kết quả `12 passed` ở terminal), chạy sau khoảng nghỉ hơn một giờ so với lần 4. Một lần đạt đủ cho thấy bộ test chạy được khi app không báo lỗi đăng nhập, chưa chứng minh nó luôn ổn định. Các lỗi đã tìm ra nguyên nhân và sửa (đợi trang Thành viên vẽ xong trước khi đăng xuất, kéo dài thời gian chờ trình xem ảnh, thử lại tìm kiếm một lần, kiểm tra đăng nhập đáng tin hơn). Lần 4, E2E_01 lỗi vì app báo "Đã xảy ra lỗi hệ thống" lúc đăng nhập (nghi do đăng nhập nhiều lần trong ngày, chưa xác nhận được nguyên nhân). Tổng thời gian khoảng 9–10 phút. Chi tiết ở `DEMO_GUIDE.md`.
 
 Phát hiện: tab Thành viên hiện bố cục như đã đăng nhập (mã vạch, "Hồ sơ", "Mã giảm giá") cả khi chưa đăng nhập, nên `LoginPage.signed_in()` (dấu hiệu `MembershipIconListView-Hồ sơ`) có thể nhận nhầm khách là đã đăng nhập. Fixture `signed_in`/`signed_out` trong `tests/conftest.py` kiểm tra bằng nút "Đăng xuất" trên màn hình Hồ sơ. Test giỏ hàng cần đăng nhập thật (khách thấy "YÊU CẦU ĐĂNG NHẬP"). Hàm `signed_in()` của `LoginPage` chưa được sửa.
 
