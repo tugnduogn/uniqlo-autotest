@@ -17,7 +17,7 @@ Chưa triển khai Đăng ký, Quên mật khẩu hoặc mua hàng.
 
 - Khung dự án Python/Appium, cấu hình pytest, Page Object cho đăng nhập, sản phẩm và giỏ hàng.
 - 19 test case đăng nhập trong CSV. `LOGIN_07` có 3 dữ liệu email sai định dạng, nên có 21 lượt chạy. Thêm 1 test E2E, tổng cộng **22 lượt chạy**.
-- 8 test giỏ hàng trong `tests/test_cart.py` (CART_ADD_01–03, CART_01–05). 5 test chi tiết sản phẩm trong `tests/test_product_detail.py` (DETAIL_01–05). 5 test tìm kiếm trong `tests/test_search.py` (SEARCH_01–05). Tổng cộng **40 lượt chạy** khi thu thập (`pytest --collect-only -q`).
+- 8 test giỏ hàng trong `tests/test_cart.py` (CART_ADD_01–03, CART_01–05). 5 test chi tiết sản phẩm trong `tests/test_product_detail.py` (DETAIL_01–05). 5 test tìm kiếm trong `tests/test_search.py` (SEARCH_01–05). 5 test bộ lọc trong `tests/test_filter.py` (FILTER_01–05). Tổng cộng **45 lượt chạy** khi thu thập (`pytest --collect-only -q`).
 - Marker `demo` (đăng ký trong `pytest.ini`) chọn bộ test ngắn cho buổi demo: `LOGIN_01`, `02`, `04`, `07` (3 biến thể), `11`, `14` và `E2E_01`, tổng 9 lượt chạy. Chạy bằng `pytest -v -m demo`.
 - Đã chạy thật trên emulator (`emulator-5554`, app UNIQLO 26.10.1) và khảo sát giao diện. Locator và nhãn lấy từ app thật được ghi tại `artifacts\survey\NOTES.md`.
 - Lưu screenshot và UI XML khi test thất bại, chụp ngay lúc lỗi (trước khi fixture dọn giỏ chạy).
@@ -72,6 +72,16 @@ Giới hạn: SEARCH_01 kiểm tra tên và giá trong từng ô sản phẩm nh
 
 Khi chạy chung Tìm kiếm với Chi tiết sản phẩm, một lần DETAIL_02 và DETAIL_04 lỗi (chạy riêng và các lần sau đều đạt). Nguyên nhân của DETAIL_02 chưa bắt được; DETAIL_04 nghi do bộ đếm trang của trình xem ảnh hiện chậm. Đã thêm chờ/thử lại cho cả hai, sau đó đạt một lần chạy chung. Cần theo dõi thêm.
 
+### Bộ lọc và sắp xếp (`tests/test_filter.py`, 16/12/2026)
+
+| Test | Kết quả |
+|---|---|
+| `FILTER_01`–`05` | Đạt 2 lần chạy liên tiếp (khoảng 165 giây cho cả 5 test). Lần chạy đầu của FILTER_02 lỗi vì tìm nút "＋10 thêm" sai cách, đã sửa |
+
+Cách kiểm tra: FILTER_01 lọc NAM (97 xuống 32 sản phẩm) rồi mở sản phẩm đầu để thấy "Kích cỡ: NAM"; FILTER_02 tích size M rồi mở sản phẩm đầu để thấy có size M; FILTER_03 kéo hai đầu thanh trượt giá rồi kiểm tra giá các sản phẩm đọc được nằm trong khoảng; FILTER_04 so thứ tự giá tăng/giảm với thứ tự mặc định; FILTER_05 dùng "Xóa tất cả" rồi kiểm tra số kết quả về như ban đầu.
+
+Giới hạn: FILTER_01 và 02 chỉ kiểm tra sản phẩm đầu tiên sau khi lọc, không kiểm tra toàn bộ danh sách; FILTER_03/04 chỉ đọc khoảng 16 sản phẩm đầu. "Danh mục" trong CSV được hiểu là mục "Giới tính" (Nam/Nữ/Trẻ em/Em bé) của bộ lọc. Bộ lọc không được lưu giữa các lần tìm kiếm nên mỗi test bắt đầu từ danh sách đầy đủ.
+
 ## 4. Vấn đề còn lại
 
 - Lỗi hệ thống khi đăng nhập: sau khoảng 15 lần đăng nhập trong vài phút (và lặp lại khi chạy 12 case, sau khoảng 30 lần đăng nhập trong buổi), app trả về "Đã xảy ra lỗi hệ thống. Vui lòng thử lại hoặc quay lại sau." Chưa rõ nguyên nhân (có thể giới hạn tạm thời phía server). Nên đợi vài phút rồi chạy lại `LOGIN_01` riêng, và không chạy bộ test nhiều lần liên tiếp.
@@ -95,4 +105,4 @@ Khi chạy chung Tìm kiếm với Chi tiết sản phẩm, một lần DETAIL_0
 - Test E2E thêm 1 sản phẩm vào giỏ rồi xóa. Không bấm THANH TOÁN, không tạo đơn hàng.
 - Giỏ hàng là WebView nên nội dung có thể mất khoảng 10 giây mới hiện.
 - Các test giỏ hàng cũng yêu cầu giỏ trống từ đầu và chỉ xóa sản phẩm do chính chúng thêm. Sau mỗi test, fixture `cart_state` đưa app về tab chính.
-- Giai đoạn tiếp theo: Chi tiết sản phẩm, Tìm kiếm, Bộ lọc, Yêu thích (Chi tiết sản phẩm và Tìm kiếm đã xong; còn Bộ lọc, Yêu thích).
+- Giai đoạn tiếp theo: Chi tiết sản phẩm, Tìm kiếm, Bộ lọc, Yêu thích (Chi tiết sản phẩm, Tìm kiếm và Bộ lọc đã xong; còn Yêu thích).
