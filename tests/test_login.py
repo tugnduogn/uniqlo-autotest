@@ -13,6 +13,12 @@ def page(driver, settings):
 
 
 def assert_signed_in(login_page, settings):
+    if login_page.password_reset_required(seconds=1):
+        pytest.fail(
+            "The app requires this account to reset its password after the "
+            "system update. Reset the test account password, update "
+            "UNIQLO_PASSWORD in .env, then rerun LOGIN_01."
+        )
     assert login_page.signed_in(seconds=settings.timeout), (
         "Expected the account/profile screen after successful login."
     )

@@ -140,6 +140,22 @@ class LoginPage(BasePage):
         except Exception:
             return False
 
+    def password_reset_required(self, seconds=1):
+        """Detect the app's notice that migrated accounts must reset passwords."""
+        phrase = "Hệ thống của chúng tôi đã được cập nhật"
+        literal = self._xpath_literal(phrase)
+        locator = (
+            AppiumBy.XPATH,
+            f"//*[contains(@text, {literal}) or contains(@content-desc, {literal})]",
+        )
+        try:
+            WebDriverWait(self.driver, seconds).until(
+                EC.visibility_of_element_located(locator)
+            )
+            return True
+        except Exception:
+            return False
+
     def assert_error(self, key="LOGIN_ERROR"):
         message = self.settings.optional_label(key)
         if message:
