@@ -7,7 +7,6 @@ the shared `cart_state` fixture removes. No test presses checkout.
 import pytest
 
 from uniqlo_test.pages.cart_page import CartPage
-from uniqlo_test.pages.login_page import LoginPage
 from uniqlo_test.pages.wishlist_page import WishlistPage
 
 
@@ -39,31 +38,6 @@ def wishlist_state(wishlist):
         pass
 
 
-def go_to_member_tab(login, settings):
-    login.go_back_until(settings.label("ACCOUNT"), tries=8)
-    login.click_text(settings.label("ACCOUNT"))
-
-
-@pytest.fixture
-def signed_in(driver, settings):
-    """Make sure the app is signed in (the CSV cases assume it) without logging in twice."""
-    login = LoginPage(driver, settings)
-    go_to_member_tab(login, settings)
-    if not login.signed_in(seconds=5):
-        login.sign_in(settings.email, settings.password)
-        assert login.signed_in(seconds=settings.timeout), "Not signed in."
-    login.go_back_until(settings.label("ACCOUNT"), tries=8)
-
-
-@pytest.fixture
-def signed_out(driver, settings):
-    login = LoginPage(driver, settings)
-    go_to_member_tab(login, settings)
-    if login.signed_in(seconds=5):
-        login.logout()
-    login.go_back_until(settings.label("ACCOUNT"), tries=8)
-
-
 def require_empty_wishlist(wishlist):
     wishlist.go_to_search()
     wishlist.open_tab()
@@ -83,6 +57,7 @@ def heart_first_product(wishlist, settings, wishlist_state):
     return name
 
 
+@pytest.mark.demo
 def test_WISH_01_add_to_wishlist(wishlist, settings, wishlist_state, signed_in):
     """Hearting a product turns its heart on and lists it in the wishlist."""
     require_empty_wishlist(wishlist)

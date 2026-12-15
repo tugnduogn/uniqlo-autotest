@@ -8,6 +8,7 @@ import pytest
 from uniqlo_test.config import Settings
 from uniqlo_test.driver import create_driver
 from uniqlo_test.pages.cart_page import CartPage
+from uniqlo_test.pages.login_page import LoginPage
 
 
 @pytest.fixture(scope="session")
@@ -49,6 +50,39 @@ def cart_state(driver, settings):
         cart.go_back_until(settings.label("ACCOUNT"), tries=8)
     except Exception:
         pass
+
+
+def profile_shows_logout(login, settings):
+    """Reliable signed-in check: the profile screen offers "Đăng xuất" only when signed in.
+
+    The member tab looks signed in even for a guest (barcode, "Hồ sơ", coupons), so
+    LoginPage.signed_in() can give a false positive there. Leaves the profile screen.
+    """
+    login.go_back_until(settings.label("ACCOUNT"), tries=8)
+    login.click_text(settings.label("ACCOUNT"))
+    login.click_text(settings.label("PROFILE"))
+    result = login.visible(settings.label("SIGNED_IN_MARKER"), 5)
+    login.go_back_until(settings.label("ACCOUNT"), tries=8)
+    return result
+
+
+@pytest.fixture
+def signed_in(driver, settings):
+    """Make sure the app is really signed in (cart and wishlist need it)."""
+    login = LoginPage(driver, settings)
+    if not profile_shows_logout(login, settings):
+        login.sign_in(settings.email, settings.password)
+        assert login.visible(settings.label("SIGNED_IN_MARKER"), settings.timeout), "Not signed in."
+        login.go_back_until(settings.label("ACCOUNT"), tries=8)
+
+
+@pytest.fixture
+def signed_out(driver, settings):
+    login = LoginPage(driver, settings)
+    if profile_shows_logout(login, settings):
+        login.go_back_until(settings.label("ACCOUNT"), tries=8)
+        login.logout()
+    login.go_back_until(settings.label("ACCOUNT"), tries=8)
 
 
 def redact(source, settings):

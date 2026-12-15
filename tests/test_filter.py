@@ -19,6 +19,7 @@ def results(driver, settings):
     return page
 
 
+@pytest.mark.demo
 def test_FILTER_01_filter_by_gender_category(results):
     """Ticking NAM keeps only men's products."""
     results.open_filter()
@@ -72,6 +73,7 @@ def test_FILTER_03_filter_by_price_range(results):
     assert not outside, f"Prices outside {low}-{high}: {outside}"
 
 
+@pytest.mark.demo
 def test_FILTER_04_sort_by_price(results):
     """'Từ thấp đến cao' puts cheaper products first and 'Từ cao đến thấp' the reverse."""
     default_prices = results.listed_prices()

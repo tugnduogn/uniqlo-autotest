@@ -18,7 +18,7 @@ Chưa triển khai Đăng ký, Quên mật khẩu hoặc mua hàng.
 - Khung dự án Python/Appium, cấu hình pytest, Page Object cho đăng nhập, sản phẩm và giỏ hàng.
 - 19 test case đăng nhập trong CSV. `LOGIN_07` có 3 dữ liệu email sai định dạng, nên có 21 lượt chạy. Thêm 1 test E2E, tổng cộng **22 lượt chạy**.
 - 8 test giỏ hàng trong `tests/test_cart.py` (CART_ADD_01–03, CART_01–05). 5 test chi tiết sản phẩm trong `tests/test_product_detail.py` (DETAIL_01–05). 5 test tìm kiếm trong `tests/test_search.py` (SEARCH_01–05). 5 test bộ lọc trong `tests/test_filter.py` (FILTER_01–05). 5 test yêu thích trong `tests/test_wishlist.py` (WISH_01–05). Tổng cộng **50 lượt chạy** khi thu thập (`pytest --collect-only -q`).
-- Marker `demo` (đăng ký trong `pytest.ini`) chọn bộ test ngắn cho buổi demo: `LOGIN_01`, `02`, `04`, `07` (3 biến thể), `11`, `14` và `E2E_01`, tổng 9 lượt chạy. Chạy bằng `pytest -v -m demo`.
+- Marker `demo` (đăng ký trong `pytest.ini`) chọn bộ 12 test cho buổi demo: `LOGIN_01`, `LOGIN_02`, `SEARCH_01`, `SEARCH_02`, `FILTER_01`, `FILTER_04`, `DETAIL_01`, `DETAIL_04`, `CART_ADD_01`, `CART_02`, `WISH_01` và `E2E_01`. Chạy theo thứ tự trình bày: xem lệnh trong `DEMO_GUIDE.md` (gõ `pytest -v -m demo` thì pytest chạy theo thứ tự tên file). Tài liệu thuyết trình chi tiết ở `DEMO_GUIDE.md`.
 - Đã chạy thật trên emulator (`emulator-5554`, app UNIQLO 26.10.1) và khảo sát giao diện. Locator và nhãn lấy từ app thật được ghi tại `artifacts\survey\NOTES.md`.
 - Lưu screenshot và UI XML khi test thất bại, chụp ngay lúc lỗi (trước khi fixture dọn giỏ chạy).
 
@@ -92,6 +92,12 @@ Giới hạn: FILTER_01 và 02 chỉ kiểm tra sản phẩm đầu tiên sau kh
 WISH_03 dùng `xfail(strict=True)`: nếu app đổi sang yêu cầu đăng nhập, test sẽ báo XPASS và fail để nhắc bỏ dấu này. Cần xác nhận với người phụ trách sản phẩm xem đây là thiết kế hay lỗi.
 
 Các test yêu cầu danh sách yêu thích của tài khoản trống từ đầu và chỉ gỡ thứ do chính chúng thêm; WISH_05 bỏ qua (skip) nếu danh sách không trống. Gỡ yêu thích chỉ đổi trái tim, dòng chỉ biến mất sau khi tải lại tab. Mới chạy một lần; chưa kiểm tra lại giỏ hàng bằng tay sau WISH_04 (cleanup không báo lỗi). Các test này đăng nhập hoặc đăng xuất nếu cần, nên tăng số lần đăng nhập mỗi lần chạy.
+
+### Chạy thử bộ demo (16/12/2026)
+
+Chạy cả bộ 12 test 4 lần: 8/12, 10/12, 11/12, 11/12 đạt. **Chưa có lần nào đạt cả 12 cùng lúc.** Các lỗi đã tìm ra nguyên nhân và sửa (đợi trang Thành viên vẽ xong trước khi đăng xuất, kéo dài thời gian chờ trình xem ảnh, thử lại tìm kiếm một lần, kiểm tra đăng nhập đáng tin hơn). Lần cuối, E2E_01 lỗi vì app báo "Đã xảy ra lỗi hệ thống" lúc đăng nhập (giới hạn phía app sau nhiều lần đăng nhập trong ngày). Tổng thời gian khoảng 9–10 phút. Chi tiết ở `DEMO_GUIDE.md`.
+
+Phát hiện: tab Thành viên hiện bố cục như đã đăng nhập (mã vạch, "Hồ sơ", "Mã giảm giá") cả khi chưa đăng nhập, nên `LoginPage.signed_in()` (dấu hiệu `MembershipIconListView-Hồ sơ`) có thể nhận nhầm khách là đã đăng nhập. Fixture `signed_in`/`signed_out` trong `tests/conftest.py` kiểm tra bằng nút "Đăng xuất" trên màn hình Hồ sơ. Test giỏ hàng cần đăng nhập thật (khách thấy "YÊU CẦU ĐĂNG NHẬP"). Hàm `signed_in()` của `LoginPage` chưa được sửa.
 
 ## 4. Vấn đề còn lại
 

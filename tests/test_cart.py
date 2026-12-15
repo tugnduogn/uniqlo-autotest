@@ -1,5 +1,8 @@
 """Cart tests (CSV cases CART_ADD_01-03 and CART_01-05).
 
+The cart needs a signed-in account (signed out, the app shows "YÊU CẦU ĐĂNG NHẬP"), so
+every test takes the `signed_in` fixture from conftest.py.
+
 None of these tests presses checkout or creates an order. They leave the account
 as they found it: the cart must be empty before each test, and each test removes
 only what it added (see the `cart_state` fixture in conftest.py).
@@ -32,7 +35,8 @@ def add_product(products, settings, cart_state):
     return variant
 
 
-def test_CART_ADD_01_add_product_success(pages, settings, cart_state):
+@pytest.mark.demo
+def test_CART_ADD_01_add_product_success(pages, settings, cart_state, signed_in):
     """The product appears in the cart with the chosen color/size and quantity 1."""
     products, cart = pages
     start_with_empty_cart(cart, settings)
@@ -56,7 +60,7 @@ def test_CART_ADD_02_add_without_size():
     """Add to cart without choosing a size -> the app asks for one."""
 
 
-def test_CART_ADD_03_add_same_product_twice(pages, settings, cart_state):
+def test_CART_ADD_03_add_same_product_twice(pages, settings, cart_state, signed_in):
     """Adding the same variant twice raises the quantity to 2 on a single line."""
     products, cart = pages
     start_with_empty_cart(cart, settings)
@@ -75,7 +79,7 @@ def test_CART_ADD_03_add_same_product_twice(pages, settings, cart_state):
     cart.wait_totals_match(2)
 
 
-def test_CART_01_view_cart(pages, settings, cart_state):
+def test_CART_01_view_cart(pages, settings, cart_state, signed_in):
     """The cart shows the product, quantity, unit price and a matching total."""
     products, cart = pages
     start_with_empty_cart(cart, settings)
@@ -92,7 +96,8 @@ def test_CART_01_view_cart(pages, settings, cart_state):
     cart.wait_totals_match(1)
 
 
-def test_CART_02_update_quantity(pages, settings, cart_state):
+@pytest.mark.demo
+def test_CART_02_update_quantity(pages, settings, cart_state, signed_in):
     """Raising and lowering the quantity updates the totals accordingly."""
     products, cart = pages
     start_with_empty_cart(cart, settings)
@@ -109,7 +114,7 @@ def test_CART_02_update_quantity(pages, settings, cart_state):
     cart.wait_totals_match(1)
 
 
-def test_CART_03_remove_product(pages, settings, cart_state):
+def test_CART_03_remove_product(pages, settings, cart_state, signed_in):
     """Removing the only product (after confirming) leaves the cart empty."""
     products, cart = pages
     start_with_empty_cart(cart, settings)
@@ -124,7 +129,7 @@ def test_CART_03_remove_product(pages, settings, cart_state):
     cart_state.added = False
 
 
-def test_CART_04_empty_cart(pages, settings, cart_state):
+def test_CART_04_empty_cart(pages, settings, cart_state, signed_in):
     """An empty cart says so and offers no checkout button.
 
     The CSV also expects a 'continue shopping' button; this app instead shows a
@@ -140,7 +145,7 @@ def test_CART_04_empty_cart(pages, settings, cart_state):
     assert not cart.visible("THANH TOÁN"), "An empty cart should not offer checkout."
 
 
-def test_CART_05_apply_coupon(pages, settings, cart_state):
+def test_CART_05_apply_coupon(pages, settings, cart_state, signed_in):
     """The coupon dialog opens; with UNIQLO_PROMO_CODE set, the code lowers the total."""
     products, cart = pages
     start_with_empty_cart(cart, settings)

@@ -2,7 +2,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from appium.webdriver.common.appiumby import AppiumBy
-from selenium.common.exceptions import StaleElementReferenceException
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -48,14 +48,22 @@ class ProductPage(BasePage):
                 if attempt == 2:
                     raise
         if keyword:
+            box.clear()  # the box can still hold the previous keyword
             self.driver.execute_script("mobile: type", {"text": keyword})
         self.driver.press_keycode(66)  # KEYCODE_ENTER
 
     def search(self, keyword):
-        self.submit_search(keyword)
-        self.wait.until(
-            EC.visibility_of_element_located((AppiumBy.XPATH, TILE_XPATH))
-        )
+        """Search and wait for product tiles; once in a while the first try shows nothing."""
+        for attempt in range(2):
+            self.submit_search(keyword)
+            try:
+                self.wait.until(
+                    EC.visibility_of_element_located((AppiumBy.XPATH, TILE_XPATH))
+                )
+                return
+            except TimeoutException:
+                if attempt == 1:
+                    raise
 
     def wait_results_or_empty(self):
         """Wait for either product tiles or the 'no results' message; return which."""

@@ -20,6 +20,7 @@ def product(driver, settings):
     return page
 
 
+@pytest.mark.demo
 def test_DETAIL_01_view_product_detail(product, settings):
     """Name, price, rating, photos, colors, sizes and the description are all shown."""
     assert product.title(), "The product has no name."
@@ -70,6 +71,7 @@ def test_DETAIL_03_view_reviews(product):
     assert product.visible("Đánh giá", 1) or product._scroll_to("Đánh giá") is not None
 
 
+@pytest.mark.demo
 def test_DETAIL_04_gallery_zoom_and_swipe(product):
     """Swiping moves between photos; tapping opens a full-screen viewer; Back returns."""
     current, total = product.gallery_position()
@@ -81,7 +83,8 @@ def test_DETAIL_04_gallery_zoom_and_swipe(product):
     product.wait.until(lambda _: (product.gallery_position() or (0, 0))[0] == 2)
 
     product.open_gallery_viewer()
-    product.wait.until(lambda _: not product.on_product_page())
+    # The viewer shows "Loading" over the product page for a while before it takes over.
+    product.wait_for(lambda: not product.on_product_page(), "the full-screen viewer to open", 40)
     # The viewer first shows "Loading"; its counter appears a moment later.
     product.wait_for(
         lambda: product.gallery_position() is not None, "the full-screen viewer's photo counter"

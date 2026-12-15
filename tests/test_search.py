@@ -15,6 +15,7 @@ def products(driver, settings):
     return page
 
 
+@pytest.mark.demo
 def test_SEARCH_01_valid_keyword(products, settings):
     """A real keyword lists matching products, each with a name and a price.
 
@@ -36,6 +37,7 @@ def test_SEARCH_01_valid_keyword(products, settings):
     )
 
 
+@pytest.mark.demo
 def test_SEARCH_02_no_results(products):
     """A nonsense keyword shows the 'no results' message and alternatives."""
     keyword = "xyzabc123"
