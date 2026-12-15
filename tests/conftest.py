@@ -7,6 +7,7 @@ import pytest
 
 from uniqlo_test.config import Settings
 from uniqlo_test.driver import create_driver
+from uniqlo_test.pages.cart_page import CartPage
 
 
 @pytest.fixture(scope="session")
@@ -19,6 +20,35 @@ def driver(settings):
     app_driver = create_driver(settings)
     yield app_driver
     app_driver.quit()
+
+
+class CartState:
+    """Records whether this test put something into the cart."""
+
+    added = False
+
+
+@pytest.fixture
+def cart_state(driver, settings):
+    state = CartState()
+    yield state
+    cart = CartPage(driver, settings)
+    # Only remove what this test added; never touch a cart it did not fill.
+    if state.added:
+        try:
+            if not cart.visible("Xe đẩy"):
+                cart.go_back_until(settings.label("CART_BUTTON"))
+                cart.open_cart()
+            else:
+                cart.wait_loaded()
+            cart.clear()
+        except Exception as exc:
+            print(f"\nCart cleanup failed, check the cart manually: {exc}")
+    # Leave the app on a top-level tab so the next test can start from there.
+    try:
+        cart.go_back_until(settings.label("ACCOUNT"), tries=8)
+    except Exception:
+        pass
 
 
 def redact(source, settings):

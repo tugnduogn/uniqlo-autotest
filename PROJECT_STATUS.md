@@ -17,6 +17,7 @@ Chưa triển khai Đăng ký, Quên mật khẩu hoặc mua hàng.
 
 - Khung dự án Python/Appium, cấu hình pytest, Page Object cho đăng nhập, sản phẩm và giỏ hàng.
 - 19 test case đăng nhập trong CSV. `LOGIN_07` có 3 dữ liệu email sai định dạng, nên có 21 lượt chạy. Thêm 1 test E2E, tổng cộng **22 lượt chạy**.
+- 8 test giỏ hàng trong `tests/test_cart.py` (CART_ADD_01–03, CART_01–05). Tổng cộng **30 lượt chạy** khi thu thập (`pytest --collect-only -q`).
 - Marker `demo` (đăng ký trong `pytest.ini`) chọn bộ test ngắn cho buổi demo: `LOGIN_01`, `02`, `04`, `07` (3 biến thể), `11`, `14` và `E2E_01`, tổng 9 lượt chạy. Chạy bằng `pytest -v -m demo`.
 - Đã chạy thật trên emulator (`emulator-5554`, app UNIQLO 26.10.1) và khảo sát giao diện. Locator và nhãn lấy từ app thật được ghi tại `artifacts\survey\NOTES.md`.
 - Lưu screenshot và UI XML khi test thất bại, chụp ngay lúc lỗi (trước khi fixture dọn giỏ chạy).
@@ -33,6 +34,24 @@ Chưa triển khai Đăng ký, Quên mật khẩu hoặc mua hàng.
 | `LOGIN_15` | Tắt mặc định, chưa chạy |
 
 Tổng hợp: trong 18 case login chạy được (không tính LOGIN_15), 13 case đã đạt ít nhất một lần (LOGIN_01–08, 10, 11, 12, 14, 18) và 5 case chờ chạy lại (LOGIN_09, 13, 16, 17, 19). Cả 5 lần fail ở lượt chạy 12 case đều có cùng thông báo lỗi hệ thống trong UI XML.
+
+### Giỏ hàng (`tests/test_cart.py`, 15/12/2026)
+
+| Test | Kết quả |
+|---|---|
+| `CART_ADD_01`, `CART_ADD_03`, `CART_01`, `CART_02` | Đạt trong lần chạy đầy đủ bộ giỏ hàng |
+| `CART_03`, `CART_04` | Đạt (CART_03 chạy lại sau khi sửa; CART_04 đạt trong lần chạy đầy đủ) |
+| `CART_ADD_02` | **Bỏ qua có chủ đích**: app chọn sẵn màu và size M, bấm lại size đã chọn không bỏ chọn, nên không thể ở trạng thái "chưa chọn size" |
+| `CART_05` | Chỉ kiểm tra được hộp thoại mã giảm giá mở ra, rồi skip vì chưa có `UNIQLO_PROMO_CODE`. Phần áp mã chưa kiểm chứng trên app thật |
+| `E2E_01` | Đạt sau khi sửa. Một lần chạy trước lỗi vì ô mật khẩu trống sau khi nhập (lỗi nhập liệu của WebView), chạy lại thì đạt |
+
+Chưa có một lần chạy sạch toàn bộ bộ giỏ hàng sau các chỉnh sửa cuối; các test đạt qua nhiều lần chạy riêng lẻ. Khác biệt so với CSV: CART_04 mong đợi nút tiếp tục mua sắm, app có nút "TIẾP TỤC MUA SẮM" nhưng test chưa kiểm tra nút này.
+
+Hành vi của giỏ hàng cần lưu ý (đã xử lý trong `CartPage`):
+- WebView hiện trạng thái "giỏ trống" trước rồi mới cập nhật sang danh sách sản phẩm, nên "trống" ngay sau khi mở có thể là giả. Dùng `confirm_empty()` và `wait_for_items()`.
+- Tổng tiền cập nhật chậm, sau khi giảm số lượng có thể mất hơn 10 giây.
+- Một dòng sản phẩm có thể xuất hiện thành hai nút cùng vị trí; `item_count()` nhóm theo vị trí.
+- Driver UiAutomator2 lỗi với XPath dùng `following::` và `(...)[1]`.
 
 ## 4. Vấn đề còn lại
 
@@ -56,3 +75,5 @@ Tổng hợp: trong 18 case login chạy được (không tính LOGIN_15), 13 ca
 - Test E2E yêu cầu giỏ hàng trống từ đầu. Nếu giỏ đã có sản phẩm, test dừng và báo lỗi, không tự xóa. Test chỉ xóa sản phẩm do chính nó thêm.
 - Test E2E thêm 1 sản phẩm vào giỏ rồi xóa. Không bấm THANH TOÁN, không tạo đơn hàng.
 - Giỏ hàng là WebView nên nội dung có thể mất khoảng 10 giây mới hiện.
+- Các test giỏ hàng cũng yêu cầu giỏ trống từ đầu và chỉ xóa sản phẩm do chính chúng thêm. Sau mỗi test, fixture `cart_state` đưa app về tab chính.
+- Giai đoạn tiếp theo: Chi tiết sản phẩm, Tìm kiếm, Bộ lọc, Yêu thích (còn 20 test trong kế hoạch 28 test).

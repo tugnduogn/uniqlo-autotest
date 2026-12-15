@@ -20,10 +20,11 @@ adb devices                               # emulator must show state "device"
 
 pytest -v tests/test_login.py             # full login suite
 pytest -v tests/test_e2e_cart.py          # end-to-end login + cart flow
+pytest -v tests/test_cart.py              # cart cases CART_ADD_01-03, CART_01-05
 pytest -v -m demo                         # short demo subset (9 items)
 pytest -v tests/test_login.py::test_LOGIN_01_valid_credentials   # one case
 pytest -v -k LOGIN_07                     # the three parametrized variants
-pytest --collect-only -q                  # import/collection check, no device needed (22 items)
+pytest --collect-only -q                  # import/collection check, no device needed (30 items)
 python smoke_test.py                      # connect and dump the current UI XML
 ```
 
@@ -46,7 +47,7 @@ No build or lint tooling is configured, and `npm test` is a placeholder.
 
 `signed_in()` returns True if either `SIGNED_IN_MARKER` ("Đăng xuất", only on the profile screen) or `SIGNED_IN_MEMBER_MARKER` (`MembershipIconListView-Hồ sơ`, on the member tab) is visible. It still returns False for a logged-in user on any other screen. After a successful login the app lands on the profile screen, which has no cart icon, so go back to the member tab before using the cart.
 
-**E2E flow and cart.** `ProductPage` searches (`UNIQLO_SEARCH_KEYWORD`, default "Heattech"), opens the first in-stock result and adds it to the cart. `CartPage` has no checkout helper on purpose. The cart is a WebView that can take ~10 seconds to render, and an empty cart still lists recommended products, so `has_item` checks the name together with the "Màu sắc:" and "Kích cỡ:" lines. The test fails if the cart is not empty at the start, and its fixture removes only what the test added.
+**E2E flow and cart.** `ProductPage` searches (`UNIQLO_SEARCH_KEYWORD`, default "Heattech"), opens the first in-stock result and adds it to the cart. `CartPage` has no checkout helper on purpose. `tests/test_cart.py` covers the cart cases; CART_ADD_02 is skipped (the app preselects a size) and CART_05 skips without `UNIQLO_PROMO_CODE`. The cart is a WebView that can take ~10 seconds to render, and an empty cart still lists recommended products, and it first paints a stale empty view before the real lines load (so use `wait_for_items()` / `confirm_empty()`, never a single `is_empty()` right after opening), so `has_item` checks the name together with the "Màu sắc:" and "Kích cỡ:" lines. The test fails if the cart is not empty at the start, and its fixture removes only what the test added.
 
 ## Configuration and safety
 

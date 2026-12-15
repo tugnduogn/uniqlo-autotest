@@ -39,6 +39,12 @@ DEFAULT_LABELS = {
     "CART_REMOVE": "Xóa",
     "CART_REMOVE_CONFIRM": "XÓA",
     "IN_STOCK": "Còn hàng",
+    "ADDED_SHEET_CLOSE": "ĐÓNG",
+    "CART_COUPON": "Áp dụng mã giảm giá",
+    "COUPON_DIALOG": "Áp dụng phiếu giảm giá",
+    "COUPON_CLOSE": "Đóng",
+    "COUPON_ADD": "THÊM",
+    "COUPON_APPLY": "ÁP DỤNG",
 }
 
 
@@ -79,6 +85,7 @@ class Settings:
     expected_account_name: str
     unknown_email: str = field(repr=False)
     search_keyword: str = "Heattech"
+    promo_code: str = field(default="", repr=False)
 
     @classmethod
     def from_env(cls):
@@ -112,6 +119,7 @@ class Settings:
             ).strip(),
             search_keyword=os.getenv("UNIQLO_SEARCH_KEYWORD", "Heattech").strip()
             or "Heattech",
+            promo_code=os.getenv("UNIQLO_PROMO_CODE", "").strip(),
         )
 
     def label(self, key):

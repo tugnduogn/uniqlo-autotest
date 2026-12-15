@@ -124,6 +124,20 @@ class ProductPage(BasePage):
     def open_cart_from_sheet(self):
         self.click_text(self.settings.label("VIEW_CART"))
 
+    def close_added_sheet(self):
+        """Dismiss the 'added to cart' sheet and stay on the product page."""
+        self.click_text(self.settings.label("ADDED_SHEET_CLOSE"))
+        self.wait.until_not(lambda _: self.visible(self.settings.label("VIEW_CART")))
+
+    def find_in_stock_product(self, keyword):
+        """Search and open the first in-stock result; return (name, color, size)."""
+        self.search(keyword)
+        assert self.result_count() >= 1, f"Search for {keyword!r} returned no products."
+        name = self.open_first_available()
+        assert name, "Product page has no title."
+        color, size = self.select_available_variant()
+        return name, color, size
+
 
 def product_name_from_tile(description):
     """Strip the price and promo text from a tile's content-desc."""

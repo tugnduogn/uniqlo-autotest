@@ -5,28 +5,6 @@ from uniqlo_test.pages.login_page import LoginPage
 from uniqlo_test.pages.product_page import ProductPage
 
 
-class CartState:
-    """Records whether this test put something into the cart."""
-
-    added = False
-
-
-@pytest.fixture
-def cart_state(driver, settings):
-    state = CartState()
-    yield state
-    # Only remove what this test added; never touch a cart it did not fill.
-    if not state.added:
-        return
-    try:
-        cart = CartPage(driver, settings)
-        cart.go_back_until(settings.label("CART_BUTTON"))
-        cart.open_cart()
-        cart.clear()
-    except Exception as exc:
-        print(f"\nCart cleanup failed, check the cart manually: {exc}")
-
-
 @pytest.mark.demo
 def test_E2E_01_login_cart_logout(driver, settings, cart_state):
     """Login, add one product to the cart, check it, remove it, log out. No checkout."""
@@ -43,7 +21,7 @@ def test_E2E_01_login_cart_logout(driver, settings, cart_state):
 
     # Precondition: leave any pre-existing cart contents alone.
     cart.open_cart()
-    if not cart.is_empty():
+    if not cart.confirm_empty():
         pytest.fail("The cart already has items; empty it before running this test.")
     assert cart.go_back_until(settings.label("SEARCH_BUTTON")), "Could not leave the cart."
 
@@ -58,7 +36,7 @@ def test_E2E_01_login_cart_logout(driver, settings, cart_state):
     products.add_to_cart()
     cart_state.added = True
     products.open_cart_from_sheet()
-    cart.wait_loaded()
+    cart.wait_for_items()
     assert cart.has_item(name, color, size), (
         f"Cart does not show {name!r} in {color!r} / {size!r}."
     )
@@ -66,7 +44,7 @@ def test_E2E_01_login_cart_logout(driver, settings, cart_state):
 
     # 6. Remove it
     cart.remove_first_item()
-    assert cart.is_empty(), "Cart is not empty after removing the product."
+    assert cart.confirm_empty(), "Cart is not empty after removing the product."
     cart_state.added = False
 
     # 7. Log out
