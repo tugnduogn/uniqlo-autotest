@@ -31,6 +31,8 @@ DEFAULT_LABELS = {
     "REGISTER_SCREEN": "",
     # Cart flow labels, taken from the installed app (see artifacts/survey/NOTES.md).
     "SEARCH_BUTTON": "NavigationHeaderOption-Search",
+    # The home tab shows a search bar instead of the magnifier icon.
+    "SEARCH_BAR": "Mở ô tìm kiếm sản phẩm",
     "CART_BUTTON": "NavigationHeaderOption-cart",
     "ADD_TO_CART": "add_to_cart_button",
     "ADDED_TO_CART": "Sản phẩm đã được thêm vào giỏ hàng của bạn",

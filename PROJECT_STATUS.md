@@ -17,7 +17,7 @@ Chưa triển khai Đăng ký, Quên mật khẩu hoặc mua hàng.
 
 - Khung dự án Python/Appium, cấu hình pytest, Page Object cho đăng nhập, sản phẩm và giỏ hàng.
 - 19 test case đăng nhập trong CSV. `LOGIN_07` có 3 dữ liệu email sai định dạng, nên có 21 lượt chạy. Thêm 1 test E2E, tổng cộng **22 lượt chạy**.
-- 8 test giỏ hàng trong `tests/test_cart.py` (CART_ADD_01–03, CART_01–05). Tổng cộng **30 lượt chạy** khi thu thập (`pytest --collect-only -q`).
+- 8 test giỏ hàng trong `tests/test_cart.py` (CART_ADD_01–03, CART_01–05). 5 test chi tiết sản phẩm trong `tests/test_product_detail.py` (DETAIL_01–05). Tổng cộng **35 lượt chạy** khi thu thập (`pytest --collect-only -q`).
 - Marker `demo` (đăng ký trong `pytest.ini`) chọn bộ test ngắn cho buổi demo: `LOGIN_01`, `02`, `04`, `07` (3 biến thể), `11`, `14` và `E2E_01`, tổng 9 lượt chạy. Chạy bằng `pytest -v -m demo`.
 - Đã chạy thật trên emulator (`emulator-5554`, app UNIQLO 26.10.1) và khảo sát giao diện. Locator và nhãn lấy từ app thật được ghi tại `artifacts\survey\NOTES.md`.
 - Lưu screenshot và UI XML khi test thất bại, chụp ngay lúc lỗi (trước khi fixture dọn giỏ chạy).
@@ -53,6 +53,15 @@ Hành vi của giỏ hàng cần lưu ý (đã xử lý trong `CartPage`):
 - Một dòng sản phẩm có thể xuất hiện thành hai nút cùng vị trí; `item_count()` nhóm theo vị trí.
 - Driver UiAutomator2 lỗi với XPath dùng `following::` và `(...)[1]`.
 
+### Chi tiết sản phẩm (`tests/test_product_detail.py`, 16/12/2026)
+
+| Test | Kết quả |
+|---|---|
+| `DETAIL_01`, `02`, `03`, `04` | Đạt 2 lần chạy liên tiếp (khoảng 65 giây cho cả 5 test mỗi lần) |
+| `DETAIL_05` | **Bỏ qua có chủ đích**: cả 24 biến thể (4 màu × 6 size) của sản phẩm Heattech đầu tiên đều "Còn hàng", chưa có sản phẩm hết hàng để thử |
+
+Các test này không thêm gì vào giỏ. `ProductPage.search()` giờ cũng chạy được từ trang chủ (ô tìm kiếm ở đó là thanh nhập, không phải biểu tượng kính lúp).
+
 ## 4. Vấn đề còn lại
 
 - Lỗi hệ thống khi đăng nhập: sau khoảng 15 lần đăng nhập trong vài phút (và lặp lại khi chạy 12 case, sau khoảng 30 lần đăng nhập trong buổi), app trả về "Đã xảy ra lỗi hệ thống. Vui lòng thử lại hoặc quay lại sau." Chưa rõ nguyên nhân (có thể giới hạn tạm thời phía server). Nên đợi vài phút rồi chạy lại `LOGIN_01` riêng, và không chạy bộ test nhiều lần liên tiếp.
@@ -76,4 +85,4 @@ Hành vi của giỏ hàng cần lưu ý (đã xử lý trong `CartPage`):
 - Test E2E thêm 1 sản phẩm vào giỏ rồi xóa. Không bấm THANH TOÁN, không tạo đơn hàng.
 - Giỏ hàng là WebView nên nội dung có thể mất khoảng 10 giây mới hiện.
 - Các test giỏ hàng cũng yêu cầu giỏ trống từ đầu và chỉ xóa sản phẩm do chính chúng thêm. Sau mỗi test, fixture `cart_state` đưa app về tab chính.
-- Giai đoạn tiếp theo: Chi tiết sản phẩm, Tìm kiếm, Bộ lọc, Yêu thích (còn 20 test trong kế hoạch 28 test).
+- Giai đoạn tiếp theo: Chi tiết sản phẩm, Tìm kiếm, Bộ lọc, Yêu thích (Chi tiết sản phẩm đã xong; còn Tìm kiếm, Bộ lọc, Yêu thích).

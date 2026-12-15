@@ -1,4 +1,5 @@
 import re
+import xml.etree.ElementTree as ET
 
 from appium.webdriver.common.appiumby import AppiumBy
 from selenium.webdriver.support import expected_conditions as EC
@@ -17,8 +18,20 @@ SELECTED_SIZE_PREFIX = "Kích cỡ đã chọn "
 class ProductPage(BasePage):
     """Search results and product detail. Never goes past the cart."""
 
+    def can_search(self):
+        return self.visible(self.settings.label("SEARCH_BUTTON")) or self.visible(
+            self.settings.label("SEARCH_BAR")
+        )
+
+    def open_search(self):
+        """Open the search box from the icon (most screens) or the home search bar."""
+        if self.visible(self.settings.label("SEARCH_BUTTON")):
+            self.click_text(self.settings.label("SEARCH_BUTTON"))
+        else:
+            self.click_text(self.settings.label("SEARCH_BAR"))
+
     def search(self, keyword):
-        self.click_text(self.settings.label("SEARCH_BUTTON"))
+        self.open_search()
         box = self.wait.until(
             EC.visibility_of_element_located(
                 (AppiumBy.XPATH, "//android.widget.EditText")
@@ -124,6 +137,91 @@ class ProductPage(BasePage):
     def open_cart_from_sheet(self):
         self.click_text(self.settings.label("VIEW_CART"))
 
+    def go_to_search(self, tries=8):
+        """Press Back until a search entry (icon or home search bar) is visible."""
+        for _ in range(tries):
+            if self.can_search():
+                return
+            self.driver.back()
+        assert self.can_search(), "Could not get back to a screen with search."
+
+    # --- product detail -----------------------------------------------------
+
+    def _screen_nodes(self):
+        return list(ET.fromstring(self.driver.page_source).iter())
+
+    def price(self):
+        """First price on the page, as text, or ''."""
+        for node in self._screen_nodes():
+            text = (node.get("text") or node.get("content-desc") or "").strip()
+            if PRICE_RE.match(text):
+                return text
+        return ""
+
+    def rating_label(self):
+        """'Được đánh giá 4.9 trên 5 sao dựa trên 903 lượt đánh giá', or ''."""
+        for node in self._screen_nodes():
+            text = (node.get("text") or node.get("content-desc") or "").strip()
+            if text.startswith(RATING_PREFIX):
+                return text
+        return ""
+
+    def option_labels(self, prefix_chosen, prefix_other):
+        """content-desc of every chip of one kind, e.g. 'Màu đã chọn NAVY', 'Chọn màu WHITE'."""
+        return [
+            node.get("content-desc")
+            for node in self._screen_nodes()
+            if (node.get("content-desc") or "").startswith((prefix_chosen, prefix_other))
+        ]
+
+    def choose_color(self, color):
+        self._scroll_to(f"Chọn màu {color}", prefix=True)
+        self._click_first_chip(f"Chọn màu {color}")
+
+    def choose_size(self, size):
+        self._scroll_to(f"Chọn kích cỡ {size}", prefix=True)
+        self._click_first_chip(f"Chọn kích cỡ {size}")
+
+    def selected_color(self):
+        return self._selected(SELECTED_COLOR_PREFIX)
+
+    def selected_size(self):
+        return self._selected(SELECTED_SIZE_PREFIX)
+
+    def on_product_page(self):
+        """True while the product title (found by resource-id) is on screen."""
+        return any(
+            e.is_displayed()
+            for e in self.driver.find_elements(
+                AppiumBy.XPATH, '//*[@resource-id="product_title"]'
+            )
+        )
+
+    def scroll_to_top(self):
+        for _ in range(6):
+            if self.on_product_page() and self._selected(SELECTED_COLOR_PREFIX):
+                return
+            self.driver.swipe(540, 700, 540, 1900, 400)
+
+    def gallery_position(self):
+        """(current, total) from the photo counter, or None when it is not on screen."""
+        digits = []
+        for node in self._screen_nodes():
+            text = (node.get("text") or node.get("content-desc") or "").strip()
+            match = re.match(r"\[(\d+),\d+\]\[(\d+),\d+\]", node.get("bounds") or "")
+            if text.isdigit() and match and 500 <= int(match.group(1)) and int(match.group(2)) <= 580:
+                digits.append((int(match.group(1)), int(text)))
+        if len(digits) < 2:
+            return None
+        digits.sort()
+        return digits[0][1], digits[1][1]
+
+    def swipe_gallery(self):
+        self.driver.swipe(900, GALLERY_SWIPE_Y, 200, GALLERY_SWIPE_Y, 400)
+
+    def open_gallery_viewer(self):
+        self.driver.tap([(540, GALLERY_SWIPE_Y)])
+
     def close_added_sheet(self):
         """Dismiss the 'added to cart' sheet and stay on the product page."""
         self.click_text(self.settings.label("ADDED_SHEET_CLOSE"))
@@ -137,6 +235,11 @@ class ProductPage(BasePage):
         assert name, "Product page has no title."
         color, size = self.select_available_variant()
         return name, color, size
+
+
+PRICE_RE = re.compile(r"^\d[\d.]*\s*VND$")
+RATING_PREFIX = "Được đánh giá"
+GALLERY_SWIPE_Y = 520  # the photo area while the product page is scrolled to the top
 
 
 def product_name_from_tile(description):
