@@ -52,6 +52,16 @@ class LoginPage(BasePage):
 
         if not self.visible_field(email_hint):
             profile = self.settings.label("PROFILE")
+            # The member page is a WebView that can paint late; wait until it shows
+            # either the profile entry (signed in) or a login entry (signed out).
+            try:
+                WebDriverWait(self.driver, self.settings.timeout).until(
+                    lambda _: self.visible(profile, 0.5)
+                    or self.visible(self.settings.label("LOGIN"), 0.5)
+                    or self.visible_field(email_hint, 0.5)
+                )
+            except Exception:
+                pass
             if self.visible(profile):
                 self.click_text(profile)
             logout = self.settings.optional_label("LOGOUT")

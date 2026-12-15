@@ -1,6 +1,8 @@
 import re
+import xml.etree.ElementTree as ET
 
 from appium.webdriver.common.appiumby import AppiumBy
+from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -17,19 +19,97 @@ SELECTED_SIZE_PREFIX = "Kích cỡ đã chọn "
 class ProductPage(BasePage):
     """Search results and product detail. Never goes past the cart."""
 
-    def search(self, keyword):
-        self.click_text(self.settings.label("SEARCH_BUTTON"))
-        box = self.wait.until(
-            EC.visibility_of_element_located(
-                (AppiumBy.XPATH, "//android.widget.EditText")
-            )
+    def can_search(self):
+        return self.visible(self.settings.label("SEARCH_BUTTON")) or self.visible(
+            self.settings.label("SEARCH_BAR")
         )
-        box.click()
-        self.driver.execute_script("mobile: type", {"text": keyword})
+
+    def open_search(self):
+        """Open the search box from the icon (most screens) or the home search bar."""
+        if self.visible(self.settings.label("SEARCH_BUTTON")):
+            self.click_text(self.settings.label("SEARCH_BUTTON"))
+        else:
+            self.click_text(self.settings.label("SEARCH_BAR"))
+
+    def submit_search(self, keyword):
+        """Open the search box, type `keyword` (may be empty) and press Enter."""
+        self.open_search()
+        # The box is redrawn right after the screen opens; look it up again if it went stale.
+        for attempt in range(3):
+            try:
+                box = self.wait.until(
+                    EC.visibility_of_element_located(
+                        (AppiumBy.XPATH, "//android.widget.EditText")
+                    )
+                )
+                box.click()
+                break
+            except StaleElementReferenceException:
+                if attempt == 2:
+                    raise
+        if keyword:
+            box.clear()  # the box can still hold the previous keyword
+            self.driver.execute_script("mobile: type", {"text": keyword})
         self.driver.press_keycode(66)  # KEYCODE_ENTER
-        self.wait.until(
-            EC.visibility_of_element_located((AppiumBy.XPATH, TILE_XPATH))
-        )
+
+    def search(self, keyword):
+        """Search and wait for product tiles; once in a while the first try shows nothing."""
+        for attempt in range(2):
+            self.submit_search(keyword)
+            try:
+                self.wait.until(
+                    EC.visibility_of_element_located((AppiumBy.XPATH, TILE_XPATH))
+                )
+                return
+            except TimeoutException:
+                if attempt == 1:
+                    raise
+
+    def wait_results_or_empty(self):
+        """Wait for either product tiles or the 'no results' message; return which."""
+        empty = self.settings.label("SEARCH_EMPTY")
+
+        def settled(_):
+            if self.driver.find_elements(AppiumBy.XPATH, TILE_XPATH):
+                return "results"
+            if self.visible(empty, 1):
+                return "empty"
+            return False
+
+        return self.wait.until(settled)
+
+    def result_total(self):
+        """N from the '97 (các) sản phẩm' label above the list, or None."""
+        for node in self._screen_nodes():
+            text = (node.get("text") or node.get("content-desc") or "").strip()
+            match = re.match(r"^(\d+) \(các\) sản phẩm$", text)
+            if match:
+                return int(match.group(1))
+        return None
+
+    def tile_descriptions(self):
+        """content-desc (name + price ...) of the product tiles on screen."""
+        return [
+            e.get_attribute("content-desc") or ""
+            for e in self.driver.find_elements(AppiumBy.XPATH, TILE_XPATH)
+        ]
+
+    def on_search_page(self):
+        """True on the search start page (trending words and history)."""
+        return self.visible(self.settings.label("SEARCH_TRENDING"), 2)
+
+    def history_keywords(self):
+        keywords = []
+        for node in self._screen_nodes():
+            desc = node.get("content-desc") or ""
+            if desc.startswith("ECTypeaheadProps-") and not desc.startswith(
+                ("ECTypeaheadProps-Title-", "ECTypeaheadProps-Icon-")
+            ):
+                keywords.append(desc.removeprefix("ECTypeaheadProps-"))
+        return keywords
+
+    def open_history_item(self, keyword):
+        self.click_text(f"ECTypeaheadProps-{keyword}")
 
     def result_count(self):
         return len(self.driver.find_elements(AppiumBy.XPATH, TILE_XPATH))
@@ -123,6 +203,132 @@ class ProductPage(BasePage):
 
     def open_cart_from_sheet(self):
         self.click_text(self.settings.label("VIEW_CART"))
+
+    def go_to_search(self, tries=8):
+        """Press Back until a search entry (icon or home search bar) is visible."""
+        for _ in range(tries):
+            if self.can_search():
+                return
+            self.driver.back()
+        assert self.can_search(), "Could not get back to a screen with search."
+
+    # --- product detail -----------------------------------------------------
+
+    def _screen_nodes(self):
+        return list(ET.fromstring(self.driver.page_source).iter())
+
+    def price(self):
+        """First price on the page, as text, or ''."""
+        for node in self._screen_nodes():
+            text = (node.get("text") or node.get("content-desc") or "").strip()
+            if PRICE_RE.match(text):
+                return text
+        return ""
+
+    def rating_label(self):
+        """'Được đánh giá 4.9 trên 5 sao dựa trên 903 lượt đánh giá', or ''."""
+        for node in self._screen_nodes():
+            text = (node.get("text") or node.get("content-desc") or "").strip()
+            if text.startswith(RATING_PREFIX):
+                return text
+        return ""
+
+    def option_labels(self, prefix_chosen, prefix_other):
+        """content-desc of every chip of one kind, e.g. 'Màu đã chọn NAVY', 'Chọn màu WHITE'."""
+        return [
+            node.get("content-desc")
+            for node in self._screen_nodes()
+            if (node.get("content-desc") or "").startswith((prefix_chosen, prefix_other))
+        ]
+
+    def _choose(self, prefix):
+        # Picking an option redraws the page, so a found chip can go stale; look it up again.
+        for attempt in range(3):
+            try:
+                self._scroll_to(prefix, prefix=True)
+                self._click_first_chip(prefix)
+                return
+            except StaleElementReferenceException:
+                if attempt == 2:
+                    raise
+
+    def choose_color(self, color):
+        self._choose(f"Chọn màu {color}")
+
+    def choose_size(self, size):
+        self._choose(f"Chọn kích cỡ {size}")
+
+    def selected_color(self):
+        return self._selected(SELECTED_COLOR_PREFIX)
+
+    def selected_size(self):
+        return self._selected(SELECTED_SIZE_PREFIX)
+
+    def wait_for(self, condition, what, seconds=15):
+        """Poll until `condition()` is true, ignoring errors raised while the page redraws."""
+        def check(_):
+            try:
+                return condition()
+            except Exception:
+                return False
+
+        try:
+            WebDriverWait(self.driver, seconds).until(check)
+        except Exception:
+            raise AssertionError(f"Timed out waiting for {what}.") from None
+
+    def on_product_page(self):
+        """True while the product title (found by resource-id) is on screen."""
+        return any(
+            e.is_displayed()
+            for e in self.driver.find_elements(
+                AppiumBy.XPATH, '//*[@resource-id="product_title"]'
+            )
+        )
+
+    def scroll_to_top(self):
+        for _ in range(6):
+            if self.on_product_page() and self._selected(SELECTED_COLOR_PREFIX):
+                return
+            self.driver.swipe(540, 700, 540, 1900, 400)
+
+    def gallery_position(self):
+        """(current, total) from the photo counter, or None when it is not on screen."""
+        digits = []
+        for node in self._screen_nodes():
+            text = (node.get("text") or node.get("content-desc") or "").strip()
+            match = re.match(r"\[(\d+),\d+\]\[(\d+),\d+\]", node.get("bounds") or "")
+            if text.isdigit() and match and 500 <= int(match.group(1)) and int(match.group(2)) <= 580:
+                digits.append((int(match.group(1)), int(text)))
+        if len(digits) < 2:
+            return None
+        digits.sort()
+        return digits[0][1], digits[1][1]
+
+    def swipe_gallery(self):
+        self.driver.swipe(900, GALLERY_SWIPE_Y, 200, GALLERY_SWIPE_Y, 400)
+
+    def open_gallery_viewer(self):
+        self.driver.tap([(540, GALLERY_SWIPE_Y)])
+
+    def close_added_sheet(self):
+        """Dismiss the 'added to cart' sheet and stay on the product page."""
+        self.click_text(self.settings.label("ADDED_SHEET_CLOSE"))
+        self.wait.until_not(lambda _: self.visible(self.settings.label("VIEW_CART")))
+
+    def find_in_stock_product(self, keyword):
+        """Search and open the first in-stock result; return (name, color, size)."""
+        self.search(keyword)
+        assert self.result_count() >= 1, f"Search for {keyword!r} returned no products."
+        name = self.open_first_available()
+        assert name, "Product page has no title."
+        color, size = self.select_available_variant()
+        return name, color, size
+
+
+PRICE_RE = re.compile(r"^\d[\d.]*\s*VND$")
+RATING_PREFIX = "Được đánh giá"
+GALLERY_SWIPE_Y = 520  # the photo area while the product page is scrolled to the top
 
 
 def product_name_from_tile(description):

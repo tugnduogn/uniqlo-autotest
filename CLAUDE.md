@@ -20,10 +20,15 @@ adb devices                               # emulator must show state "device"
 
 pytest -v tests/test_login.py             # full login suite
 pytest -v tests/test_e2e_cart.py          # end-to-end login + cart flow
-pytest -v -m demo                         # short demo subset (9 items)
+pytest -v tests/test_cart.py              # cart cases CART_ADD_01-03, CART_01-05
+pytest -v tests/test_product_detail.py    # product detail cases DETAIL_01-05
+pytest -v tests/test_search.py            # search cases SEARCH_01-05
+pytest -v tests/test_filter.py            # filter and sort cases FILTER_01-05
+pytest -v tests/test_wishlist.py          # wishlist cases WISH_01-05
+pytest -v -m demo tests/test_login.py tests/test_search.py tests/test_filter.py tests/test_product_detail.py tests/test_cart.py tests/test_wishlist.py tests/test_e2e_cart.py   # demo subset (12 items), in presentation order; see DEMO_GUIDE.md
 pytest -v tests/test_login.py::test_LOGIN_01_valid_credentials   # one case
 pytest -v -k LOGIN_07                     # the three parametrized variants
-pytest --collect-only -q                  # import/collection check, no device needed (22 items)
+pytest --collect-only -q                  # import/collection check, no device needed (50 items)
 python smoke_test.py                      # connect and dump the current UI XML
 ```
 
@@ -44,9 +49,9 @@ No build or lint tooling is configured, and `npm test` is a placeholder.
 
 **Empty labels weaken assertions instead of failing.** The error, network, lockout and destination-screen labels default to `""`. With no override, `assert_error` only checks that the app stayed on the login form and is not signed in, and similar fallbacks apply in LOGIN_12 and LOGIN_17. A passing negative case does not show that the right message appeared.
 
-`signed_in()` returns True if either `SIGNED_IN_MARKER` ("Đăng xuất", only on the profile screen) or `SIGNED_IN_MEMBER_MARKER` (`MembershipIconListView-Hồ sơ`, on the member tab) is visible. It still returns False for a logged-in user on any other screen. After a successful login the app lands on the profile screen, which has no cart icon, so go back to the member tab before using the cart.
+`signed_in()` can give a false positive on the member tab (it looks signed in for guests too: barcode, "Hồ sơ", coupons); the reliable signal is "Đăng xuất" on the profile screen, which the `signed_in`/`signed_out` fixtures in `tests/conftest.py` use. The cart needs a real sign-in (guests see "YÊU CẦU ĐĂNG NHẬP"), so cart tests take the `signed_in` fixture. `signed_in()` returns True if either `SIGNED_IN_MARKER` ("Đăng xuất", only on the profile screen) or `SIGNED_IN_MEMBER_MARKER` (`MembershipIconListView-Hồ sơ`, on the member tab) is visible. It still returns False for a logged-in user on any other screen. After a successful login the app lands on the profile screen, which has no cart icon, so go back to the member tab before using the cart.
 
-**E2E flow and cart.** `ProductPage` searches (`UNIQLO_SEARCH_KEYWORD`, default "Heattech"), opens the first in-stock result and adds it to the cart. `CartPage` has no checkout helper on purpose. The cart is a WebView that can take ~10 seconds to render, and an empty cart still lists recommended products, so `has_item` checks the name together with the "Màu sắc:" and "Kích cỡ:" lines. The test fails if the cart is not empty at the start, and its fixture removes only what the test added.
+**E2E flow and cart.** `ProductPage` searches (`UNIQLO_SEARCH_KEYWORD`, default "Heattech"), opens the first in-stock result and adds it to the cart. `CartPage` has no checkout helper on purpose. `tests/test_cart.py` covers the cart cases; CART_ADD_02 is skipped (the app preselects a size) and CART_05 skips without `UNIQLO_PROMO_CODE`. `tests/test_product_detail.py` covers DETAIL_01-04 and never touches the cart; DETAIL_05 is skipped because every variant of the default product is in stock. `tests/test_search.py` covers SEARCH_01-05 (it adds keywords to the app's search history and does not clear them). `tests/test_filter.py` covers FILTER_01-05 through `FilterPage` (a `ProductPage` subclass); the sheet options are plain labelled Views clicked by label, and a new search resets all filters. `tests/test_wishlist.py` covers WISH_01-05 through `WishlistPage`: it needs an empty account wishlist, signs in or out as needed, and WISH_03 is a strict xfail because the app lets signed-out users use the wishlist. `ProductPage.search()` works from both the home search bar and the magnifier icon. The cart is a WebView that can take ~10 seconds to render, and an empty cart still lists recommended products, and it first paints a stale empty view before the real lines load (so use `wait_for_items()` / `confirm_empty()`, never a single `is_empty()` right after opening), so `has_item` checks the name together with the "Màu sắc:" and "Kích cỡ:" lines. The test fails if the cart is not empty at the start, and its fixture removes only what the test added.
 
 ## Configuration and safety
 
