@@ -17,7 +17,7 @@ Chưa triển khai Đăng ký, Quên mật khẩu hoặc mua hàng.
 
 - Khung dự án Python/Appium, cấu hình pytest, Page Object cho đăng nhập, sản phẩm và giỏ hàng.
 - 19 test case đăng nhập trong CSV. `LOGIN_07` có 3 dữ liệu email sai định dạng, nên có 21 lượt chạy. Thêm 1 test E2E, tổng cộng **22 lượt chạy**.
-- 8 test giỏ hàng trong `tests/test_cart.py` (CART_ADD_01–03, CART_01–05). 5 test chi tiết sản phẩm trong `tests/test_product_detail.py` (DETAIL_01–05). 5 test tìm kiếm trong `tests/test_search.py` (SEARCH_01–05). 5 test bộ lọc trong `tests/test_filter.py` (FILTER_01–05). Tổng cộng **45 lượt chạy** khi thu thập (`pytest --collect-only -q`).
+- 8 test giỏ hàng trong `tests/test_cart.py` (CART_ADD_01–03, CART_01–05). 5 test chi tiết sản phẩm trong `tests/test_product_detail.py` (DETAIL_01–05). 5 test tìm kiếm trong `tests/test_search.py` (SEARCH_01–05). 5 test bộ lọc trong `tests/test_filter.py` (FILTER_01–05). 5 test yêu thích trong `tests/test_wishlist.py` (WISH_01–05). Tổng cộng **50 lượt chạy** khi thu thập (`pytest --collect-only -q`).
 - Marker `demo` (đăng ký trong `pytest.ini`) chọn bộ test ngắn cho buổi demo: `LOGIN_01`, `02`, `04`, `07` (3 biến thể), `11`, `14` và `E2E_01`, tổng 9 lượt chạy. Chạy bằng `pytest -v -m demo`.
 - Đã chạy thật trên emulator (`emulator-5554`, app UNIQLO 26.10.1) và khảo sát giao diện. Locator và nhãn lấy từ app thật được ghi tại `artifacts\survey\NOTES.md`.
 - Lưu screenshot và UI XML khi test thất bại, chụp ngay lúc lỗi (trước khi fixture dọn giỏ chạy).
@@ -82,6 +82,17 @@ Cách kiểm tra: FILTER_01 lọc NAM (97 xuống 32 sản phẩm) rồi mở s�
 
 Giới hạn: FILTER_01 và 02 chỉ kiểm tra sản phẩm đầu tiên sau khi lọc, không kiểm tra toàn bộ danh sách; FILTER_03/04 chỉ đọc khoảng 16 sản phẩm đầu. "Danh mục" trong CSV được hiểu là mục "Giới tính" (Nam/Nữ/Trẻ em/Em bé) của bộ lọc. Bộ lọc không được lưu giữa các lần tìm kiếm nên mỗi test bắt đầu từ danh sách đầy đủ.
 
+### Yêu thích (`tests/test_wishlist.py`, 16/12/2026)
+
+| Test | Kết quả |
+|---|---|
+| `WISH_01`, `02`, `04`, `05` | Đạt trong lần chạy đầu tiên (khoảng 4,5 phút cho cả 5 test, gồm đăng nhập/đăng xuất) |
+| `WISH_03` | **XFAIL có chủ đích**: CSV mong đợi app yêu cầu đăng nhập, nhưng khi chưa đăng nhập app vẫn cho thêm vào yêu thích (hiện "Đã thêm vào Mục Yêu Thích") |
+
+WISH_03 dùng `xfail(strict=True)`: nếu app đổi sang yêu cầu đăng nhập, test sẽ báo XPASS và fail để nhắc bỏ dấu này. Cần xác nhận với người phụ trách sản phẩm xem đây là thiết kế hay lỗi.
+
+Các test yêu cầu danh sách yêu thích của tài khoản trống từ đầu và chỉ gỡ thứ do chính chúng thêm; WISH_05 bỏ qua (skip) nếu danh sách không trống. Gỡ yêu thích chỉ đổi trái tim, dòng chỉ biến mất sau khi tải lại tab. Mới chạy một lần; chưa kiểm tra lại giỏ hàng bằng tay sau WISH_04 (cleanup không báo lỗi). Các test này đăng nhập hoặc đăng xuất nếu cần, nên tăng số lần đăng nhập mỗi lần chạy.
+
 ## 4. Vấn đề còn lại
 
 - Lỗi hệ thống khi đăng nhập: sau khoảng 15 lần đăng nhập trong vài phút (và lặp lại khi chạy 12 case, sau khoảng 30 lần đăng nhập trong buổi), app trả về "Đã xảy ra lỗi hệ thống. Vui lòng thử lại hoặc quay lại sau." Chưa rõ nguyên nhân (có thể giới hạn tạm thời phía server). Nên đợi vài phút rồi chạy lại `LOGIN_01` riêng, và không chạy bộ test nhiều lần liên tiếp.
@@ -105,4 +116,4 @@ Giới hạn: FILTER_01 và 02 chỉ kiểm tra sản phẩm đầu tiên sau kh
 - Test E2E thêm 1 sản phẩm vào giỏ rồi xóa. Không bấm THANH TOÁN, không tạo đơn hàng.
 - Giỏ hàng là WebView nên nội dung có thể mất khoảng 10 giây mới hiện.
 - Các test giỏ hàng cũng yêu cầu giỏ trống từ đầu và chỉ xóa sản phẩm do chính chúng thêm. Sau mỗi test, fixture `cart_state` đưa app về tab chính.
-- Giai đoạn tiếp theo: Chi tiết sản phẩm, Tìm kiếm, Bộ lọc, Yêu thích (Chi tiết sản phẩm, Tìm kiếm và Bộ lọc đã xong; còn Yêu thích).
+- Giai đoạn tiếp theo: Chi tiết sản phẩm, Tìm kiếm, Bộ lọc, Yêu thích (cả 5 nhóm chức năng trong kế hoạch 28 test đã có test: giỏ hàng, chi tiết sản phẩm, tìm kiếm, bộ lọc, yêu thích).
