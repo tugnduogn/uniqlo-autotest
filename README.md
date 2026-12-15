@@ -44,4 +44,4 @@ Each login test name includes its CSV ID. Failed tests save a screenshot and UI 
 
 `UNIQLO_SEARCH_KEYWORD` (default `Heattech`) sets the search term for the end-to-end test. That test needs an empty cart: it stops if the cart already has items, and it removes only the product it added.
 
-The app can answer with a system error if you log in many times in a few minutes, so avoid running the whole suite repeatedly back to back. See `PROJECT_STATUS.md` for which cases have been run.
+The app can answer with a system error if you log in many times in a few minutes, so avoid running the whole suite repeatedly back to back. See `PROJECT_STATUS.md` for which cases have been run; LOGIN_09, 13, 16, 17 and 19 are still waiting for a rerun after the app blocked logins.

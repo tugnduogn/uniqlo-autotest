@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Appium (UiAutomator2) + pytest UI tests for the UNIQLO Vietnam Android app (`com.uniqlo.vn.catalogue`), running on an emulator. They cover CSV cases LOGIN_01–LOGIN_19 (the CSV, `UNIQLO_Test case.csv`, is not in the repo) plus one end-to-end flow, `test_E2E_01_login_cart_logout` (log in, add a product to the cart, remove it, log out). Registration, forgot-password and purchase flows are out of scope; the suite must not create orders or press checkout.
 
-`PROJECT_STATUS.md` (Vietnamese) tracks progress and which tests have actually been run. Locators for the E2E flow and for LOGIN_01/02/04/07/11/14 were checked against app 26.10.1; the other login cases have not been run yet. `artifacts\survey\NOTES.md` lists the real locators found in the app.
+`PROJECT_STATUS.md` (Vietnamese) tracks progress and which tests have actually been run. Locators for the E2E flow and for LOGIN_01/02/03/04/05/06/07/08/10/11/12/14/18 were checked against app 26.10.1. LOGIN_09/13/16/17/19 failed once only because the app answered "Đã xảy ra lỗi hệ thống" at login, so they are still unverified; LOGIN_15 has not been run. `artifacts\survey\NOTES.md` lists the real locators found in the app.
 
 ## Commands (PowerShell)
 

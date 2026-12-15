@@ -28,20 +28,24 @@ Chưa triển khai Đăng ký, Quên mật khẩu hoặc mua hàng.
 | `E2E_01_login_cart_logout` | Đạt 3 lần liên tiếp (78–98 giây mỗi lần); giỏ hàng trống sau khi chạy |
 | `LOGIN_01`, `LOGIN_14` | Đạt khi chạy riêng. Trong một lần chạy bộ demo, cả hai fail vì app báo "Đã xảy ra lỗi hệ thống" lúc đăng nhập |
 | `LOGIN_02`, `04`, `07` (a/b/c), `11` | Đạt trong lần chạy bộ demo |
-| `LOGIN_03`, `05`, `06`, `08`, `09`, `10`, `12`, `13`, `16`, `17`, `18`, `19` | **Chưa chạy** |
+| `LOGIN_03`, `05`, `06`, `08`, `10`, `12`, `18` | Đạt (xem lưu ý bên dưới về độ chặt của kiểm tra) |
+| `LOGIN_09`, `13`, `16`, `17`, `19` | **Fail do lỗi hệ thống của app** khi đăng nhập ("Đã xảy ra lỗi hệ thống..."), chưa chạy lại. Chưa kết luận được code test đúng hay sai |
 | `LOGIN_15` | Tắt mặc định, chưa chạy |
+
+Tổng hợp: trong 18 case login chạy được (không tính LOGIN_15), 13 case đã đạt ít nhất một lần (LOGIN_01–08, 10, 11, 12, 14, 18) và 5 case chờ chạy lại (LOGIN_09, 13, 16, 17, 19). Cả 5 lần fail ở lượt chạy 12 case đều có cùng thông báo lỗi hệ thống trong UI XML.
 
 ## 4. Vấn đề còn lại
 
-- Lỗi hệ thống khi đăng nhập: sau khoảng 15 lần đăng nhập trong vài phút, app trả về "Đã xảy ra lỗi hệ thống. Vui lòng thử lại hoặc quay lại sau." Chưa rõ nguyên nhân (có thể giới hạn tạm thời phía server). Nên đợi vài phút rồi chạy lại `LOGIN_01` riêng, và không chạy bộ test nhiều lần liên tiếp.
+- Lỗi hệ thống khi đăng nhập: sau khoảng 15 lần đăng nhập trong vài phút (và lặp lại khi chạy 12 case, sau khoảng 30 lần đăng nhập trong buổi), app trả về "Đã xảy ra lỗi hệ thống. Vui lòng thử lại hoặc quay lại sau." Chưa rõ nguyên nhân (có thể giới hạn tạm thời phía server). Nên đợi vài phút rồi chạy lại `LOGIN_01` riêng, và không chạy bộ test nhiều lần liên tiếp.
 - Các case sai (`LOGIN_02`, `04`, `07`) chỉ kiểm tra app vẫn ở form đăng nhập vì các nhãn thông báo lỗi (`UNIQLO_LOGIN_ERROR_TEXT`, `UNIQLO_EMAIL_FORMAT_ERROR_TEXT`...) chưa được điền. Đạt chưa chứng minh app hiển thị đúng thông báo.
 - `.env.example` có dòng `UNIQLO_WRONG_PASSWORD=` trống, sẽ làm `LOGIN_02` gửi mật khẩu rỗng. Cần điền giá trị hoặc xóa dòng này.
-- Chưa kiểm chứng các case còn lại ở bảng trên (mất mạng, giữ phiên, điều hướng, phím Return...).
+- Chưa kiểm chứng được LOGIN_09, 13, 16, 17, 19 (email khác hoa thường, giữ phiên sau khi khởi động lại app, bấm Đăng nhập 3 lần, điều hướng Quên mật khẩu/Đăng ký, phím Return) vì app chặn đăng nhập.
+- Các case sai và LOGIN_12, 18 "đạt" chỉ nhờ kiểm tra yếu (app vẫn ở form đăng nhập). Khi app đang báo lỗi hệ thống, các case này vẫn có thể đạt mà không phản ánh đúng hành vi cần kiểm tra.
 
 ## 5. Việc cần làm tiếp theo
 
-1. Đợi, rồi chạy lại `pytest -v -k LOGIN_01` để xác nhận lỗi hệ thống đã hết.
-2. Chạy từng nhóm các case chưa chạy, xem `artifacts\` nếu fail rồi sửa locator hoặc nhãn.
+1. Đợi khoảng 15–30 phút, rồi chạy lại `pytest -v -k LOGIN_01` để xác nhận lỗi hệ thống đã hết.
+2. Chạy riêng từng case LOGIN_09, 13, 16, 17, 19, cách nhau vài phút, xem `artifacts\` nếu fail rồi sửa locator hoặc nhãn.
 3. Lấy thông báo lỗi thật của app và điền vào `.env` để các case sai kiểm tra đúng nội dung.
 4. Chạy thử bộ demo trọn vẹn: `pytest -v -m demo`.
 
